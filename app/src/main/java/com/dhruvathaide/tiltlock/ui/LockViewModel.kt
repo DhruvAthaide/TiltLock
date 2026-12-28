@@ -5,7 +5,6 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import com.dhruvathaide.tiltlock.data.GestureRepository
 import com.dhruvathaide.tiltlock.data.TiltDirection
-import com.dhruvathaide.tiltlock.data.TiltSensorManager
 
 enum class LockState {
     LOCKED,
@@ -14,8 +13,7 @@ enum class LockState {
 }
 
 class LockViewModel(
-    private val repository: GestureRepository,
-    val sensorManager: TiltSensorManager
+    private val repository: GestureRepository
 ) : ViewModel() {
 
     private val _lockState = MutableLiveData<LockState>(LockState.LOCKED)
@@ -28,9 +26,6 @@ class LockViewModel(
 
     init {
         reloadGesture()
-        sensorManager.tiltEvent.observeForever { direction ->
-            handleTilt(direction)
-        }
     }
 
     fun reloadGesture() {
@@ -38,14 +33,13 @@ class LockViewModel(
         reset()
     }
 
-    private fun handleTilt(direction: TiltDirection) {
+    fun onTilt(direction: TiltDirection) {
         if (_lockState.value != LockState.LOCKED) return
 
-        val currentList = _currentInput.value.orEmpty().toMutableList()
-        currentList.add(direction)
-        _currentInput.value = currentList
+        val input = _currentInput.value.orEmpty() + direction
+        _currentInput.value = input
 
-        checkMatch(currentList)
+        checkMatch(input)
     }
 
     private fun checkMatch(input: List<TiltDirection>) {
@@ -77,12 +71,5 @@ class LockViewModel(
     fun reset() {
         _currentInput.value = emptyList()
         _lockState.value = LockState.LOCKED
-    }
-
-    override fun onCleared() {
-        super.onCleared()
-        // No explicit removeObserver needed for observeForever if ViewModel is dead, 
-        // but good practice to stop sensor if possible. 
-        // Architecture-wise, Activity controls Sensor start/stop.
     }
 }

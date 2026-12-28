@@ -46,7 +46,7 @@ class LockActivity : AppCompatActivity() {
         // Setup Dependencies
         sensorManager = TiltSensorManager(this)
         val repository = GestureRepository(this)
-        val factory = LockViewModelFactory(repository, sensorManager)
+        val factory = LockViewModelFactory(repository)
         viewModel = ViewModelProvider(this, factory)[LockViewModel::class.java]
         
         soundManager = SoundManager(this)
@@ -111,6 +111,12 @@ class LockActivity : AppCompatActivity() {
     }
 
     private fun setupObservers() {
+        // Feed detected tilts to the view model. The activity owns the sensor, so a
+        // recreated activity must connect its own sensor to the retained view model.
+        sensorManager.tiltEvent.observe(this) { direction ->
+            viewModel.onTilt(direction)
+        }
+
         // Observe Raw Gyro for Parallax
         sensorManager.rawGyro.observe(this) { (x, y) ->
             applyParallax(x, y)
