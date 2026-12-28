@@ -106,7 +106,8 @@ class SecureFolderActivity : AppCompatActivity() {
         findViewById<FloatingActionButton>(R.id.fabAdd).setOnClickListener { pickFileToImport() }
         findViewById<View>(R.id.btnImportFirst).setOnClickListener { pickFileToImport() }
 
-        val repo = SecureFileRepository(this)
+        // The view model outlives this activity, so it must not hold on to it.
+        val repo = SecureFileRepository(applicationContext)
         val factory = SecureFolderViewModelFactory(repo)
         viewModel = ViewModelProvider(this, factory)[SecureFolderViewModel::class.java]
 
