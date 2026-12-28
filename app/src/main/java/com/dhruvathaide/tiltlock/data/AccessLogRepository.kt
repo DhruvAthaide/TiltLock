@@ -13,16 +13,6 @@ private const val KEY_LOGS: String = "logs"
 
 /** Where an unreadable log is kept, so that evidence in it is not lost. */
 private const val KEY_DAMAGED_LOGS: String = "damaged_logs"
-private const val MAX_ENTRIES: Int = 50
-
-enum class LogType {
-    SUCCESS, FAILURE
-}
-
-data class LogEntry(
-    val type: LogType,
-    val timestamp: Long
-)
 
 class AccessLogRepository(context: Context) {
 
@@ -33,7 +23,7 @@ class AccessLogRepository(context: Context) {
 
     fun logEvent(type: LogType) {
         val entry = LogEntry(type, System.currentTimeMillis())
-        saveLogs((listOf(entry) + getLogs()).take(MAX_ENTRIES))
+        saveLogs(appendLogEntry(getLogs(), entry))
     }
 
     /**
