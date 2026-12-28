@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
+import android.text.format.DateUtils
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
@@ -17,6 +18,7 @@ import com.dhruvathaide.tiltlock.data.GestureRepository
 import com.dhruvathaide.tiltlock.data.LogType
 import com.dhruvathaide.tiltlock.data.SettingsRepository
 import com.dhruvathaide.tiltlock.data.TiltSensorManager
+import com.dhruvathaide.tiltlock.security.LockoutRepository
 import com.dhruvathaide.tiltlock.utils.HapticManager
 import com.dhruvathaide.tiltlock.utils.SoundManager
 
@@ -46,7 +48,7 @@ class LockActivity : AppCompatActivity() {
         // Setup Dependencies
         sensorManager = TiltSensorManager(this)
         val repository = GestureRepository(this)
-        val factory = LockViewModelFactory(repository)
+        val factory = LockViewModelFactory(repository, LockoutRepository(this))
         viewModel = ViewModelProvider(this, factory)[LockViewModel::class.java]
         
         soundManager = SoundManager(this)
@@ -137,14 +139,28 @@ class LockActivity : AppCompatActivity() {
             if (sequence.isNotEmpty()) {
                 pulseIris()
             }
-            
-            // Pattern Visibility logic
-            if (settings.showPattern) {
-               debugText.text = describeMoves(sequence)
-               debugText.alpha = 1.0f
-            } else {
-               debugText.text = getString(R.string.msg_authenticate)
-               debugText.alpha = 0.7f
+            renderPrompt()
+        }
+
+        viewModel.lockoutSeconds.observe(this) { renderPrompt() }
+    }
+
+    private fun renderPrompt() {
+        val lockoutSeconds = viewModel.lockoutSeconds.value ?: 0L
+        val moves = viewModel.currentInput.value.orEmpty()
+        when {
+            lockoutSeconds > 0L -> {
+                val wait = DateUtils.formatElapsedTime(lockoutSeconds)
+                debugText.text = getString(R.string.msg_locked_out, wait)
+                debugText.alpha = 1.0f
+            }
+            settings.showPattern && moves.isNotEmpty() -> {
+                debugText.text = describeMoves(moves)
+                debugText.alpha = 1.0f
+            }
+            else -> {
+                debugText.text = getString(R.string.msg_authenticate)
+                debugText.alpha = 0.7f
             }
         }
     }

@@ -5,6 +5,7 @@
     <string name="title_secure_vault">Your vault</string>
     <string name="msg_authenticate">Tilt to unlock</string>
     <string name="status_locked">Locked</string>
+    <string name="msg_locked_out">Too many wrong attempts. Try again in %1$s</string>
     <string name="label_encrypted">Encrypted</string>
 
     <!-- Gesture setup -->
