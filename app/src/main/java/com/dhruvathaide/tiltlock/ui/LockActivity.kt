@@ -27,6 +27,7 @@ import com.dhruvathaide.tiltlock.data.tiltSourceFor
 import com.dhruvathaide.tiltlock.security.LockoutRepository
 import com.dhruvathaide.tiltlock.security.UnlockSession
 import com.dhruvathaide.tiltlock.utils.HapticManager
+import com.dhruvathaide.tiltlock.utils.Sound
 import com.dhruvathaide.tiltlock.utils.SoundManager
 
 private const val PROGRESS_DOT: String = "●"
@@ -67,7 +68,7 @@ class LockActivity : AppCompatActivity() {
         val factory = LockViewModelFactory(repository, LockoutRepository(this), AccessLogRepository(this))
         viewModel = ViewModelProvider(this, factory)[LockViewModel::class.java]
         
-        soundManager = SoundManager(this)
+        soundManager = SoundManager()
         hapticManager = HapticManager(this)
         settings = SettingsRepository(this)
 
@@ -94,7 +95,7 @@ class LockActivity : AppCompatActivity() {
     private fun unlockSuccess() {
         paintIris(R.color.neon_cyan, R.color.iris_resting)
 
-        if (settings.soundEnabled) soundManager.play(SoundManager.SOUND_ACCESS_GRANTED)
+        if (settings.soundEnabled) soundManager.play(Sound.ACCESS_GRANTED)
         if (settings.hapticsEnabled) hapticManager.playSuccess()
 
         iris.animate().alpha(0f).scaleX(3f).scaleY(3f).setDuration(500).withEndAction {
@@ -129,8 +130,10 @@ class LockActivity : AppCompatActivity() {
         paintIris(R.color.error_red, R.color.white)
 
         // Sound/Haptic
-        if (settings.soundEnabled) soundManager.play(SoundManager.SOUND_ACCESS_DENIED)
-        if (settings.glitchEnabled) soundManager.play(SoundManager.SOUND_GLITCH)
+        if (settings.soundEnabled) {
+            soundManager.play(Sound.ACCESS_DENIED)
+            if (settings.glitchEnabled) soundManager.play(Sound.GLITCH)
+        }
         if (settings.hapticsEnabled) hapticManager.playError()
 
         // Glitch Shake
@@ -234,7 +237,7 @@ class LockActivity : AppCompatActivity() {
             .start()
 
         // Feedback
-        if (settings.soundEnabled) soundManager.play(SoundManager.SOUND_SCAN)
+        if (settings.soundEnabled) soundManager.play(Sound.MOVE)
         if (settings.hapticsEnabled) hapticManager.playTick()
     }
 

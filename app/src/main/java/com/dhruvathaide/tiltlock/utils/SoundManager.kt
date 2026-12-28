@@ -1,63 +1,41 @@
 package com.dhruvathaide.tiltlock.utils
 
-import android.content.Context
-import android.media.AudioAttributes
 import android.media.AudioManager
-import android.media.SoundPool
 import android.media.ToneGenerator
+import android.util.Log
 
-class SoundManager(context: Context) {
+private const val LOG_TAG: String = "SoundManager"
+private const val TONE_VOLUME: Int = 100
 
-    private val soundPool: SoundPool
-    private val toneGenerator: ToneGenerator
+enum class Sound(val tone: Int, val durationMs: Int) {
+    MOVE(ToneGenerator.TONE_PROP_BEEP, 50),
+    ACCESS_GRANTED(ToneGenerator.TONE_PROP_PROMPT, 500),
+    ACCESS_DENIED(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 500),
+    GLITCH(ToneGenerator.TONE_CDMA_SOFT_ERROR_LITE, 150)
+}
 
-    private var soundIds = mutableMapOf<String, Int>()
-    
-    // Constants
-    companion object {
-        const val SOUND_SCAN = "scan"
-        const val SOUND_ACCESS_GRANTED = "access_granted"
-        const val SOUND_ACCESS_DENIED = "access_denied"
-        const val SOUND_GLITCH = "glitch"
+class SoundManager {
+
+    // Created on the first sound, so no audio resource is held while sounds are off.
+    private var toneGenerator: ToneGenerator? = null
+
+    fun play(sound: Sound) {
+        val generator = toneGenerator ?: createToneGenerator() ?: return
+        toneGenerator = generator
+        generator.startTone(sound.tone, sound.durationMs)
     }
 
-    init {
-        val audioAttributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build()
-        
-        soundPool = SoundPool.Builder()
-            .setMaxStreams(5)
-            .setAudioAttributes(audioAttributes)
-            .build()
-        
-        toneGenerator = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
-    }
-
-    fun play(soundName: String) {
-        // Placeholder implementation using ToneGenerator for now, 
-        // as we don't have actual raw MP3/WAV assets yet.
-        // If assets existed, we would soundPool.play(soundIds[soundName]...)
-
-        when (soundName) {
-            SOUND_SCAN -> {
-                 toneGenerator.startTone(ToneGenerator.TONE_PROP_BEEP, 50)
-            }
-            SOUND_ACCESS_GRANTED -> {
-                toneGenerator.startTone(ToneGenerator.TONE_PROP_PROMPT, 500)
-            }
-            SOUND_ACCESS_DENIED -> {
-                toneGenerator.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 500)
-            }
-            SOUND_GLITCH -> {
-                toneGenerator.startTone(ToneGenerator.TONE_CDMA_SOFT_ERROR_LITE, 150)
-            }
-        }
-    }
-    
     fun release() {
-        soundPool.release()
-        toneGenerator.release()
+        toneGenerator?.release()
+        toneGenerator = null
+    }
+
+    // The platform throws when it has no free audio track. Sounds are optional feedback, so
+    // the lock screen carries on without them.
+    private fun createToneGenerator(): ToneGenerator? = try {
+        ToneGenerator(AudioManager.STREAM_MUSIC, TONE_VOLUME)
+    } catch (e: RuntimeException) {
+        Log.e(LOG_TAG, "Cannot create the tone generator", e)
+        null
     }
 }

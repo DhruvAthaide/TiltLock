@@ -26,7 +26,7 @@ class SettingsRepository(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_SHOW_PATTERN, value).apply()
 
     var soundEnabled: Boolean
-        get() = prefs.getBoolean(KEY_SOUND_ENABLED, true)
+        get() = prefs.getBoolean(KEY_SOUND_ENABLED, false)
         set(value) = prefs.edit().putBoolean(KEY_SOUND_ENABLED, value).apply()
 
     var hapticsEnabled: Boolean

@@ -3,8 +3,6 @@ package com.dhruvathaide.tiltlock.ui
 import android.animation.ObjectAnimator
 import android.content.Intent
 import android.os.Bundle
-import android.os.VibrationEffect
-import android.os.Vibrator
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
@@ -16,12 +14,14 @@ import com.dhruvathaide.tiltlock.R
 import com.dhruvathaide.tiltlock.data.GestureFormat
 import com.dhruvathaide.tiltlock.data.GestureRepository
 import com.dhruvathaide.tiltlock.data.OrientationTiltSource
+import com.dhruvathaide.tiltlock.data.SettingsRepository
 import com.dhruvathaide.tiltlock.data.TiltDirection
 import com.dhruvathaide.tiltlock.data.TiltSource
 import com.dhruvathaide.tiltlock.security.EnrolmentResult
 import com.dhruvathaide.tiltlock.security.MIN_GESTURE_LENGTH
 import com.dhruvathaide.tiltlock.security.UnlockSession
 import com.dhruvathaide.tiltlock.security.checkEnrolment
+import com.dhruvathaide.tiltlock.utils.HapticManager
 
 /** Set when a gesture from the old detector has to be recorded again. */
 const val EXTRA_UPGRADE: String = "com.dhruvathaide.tiltlock.extra.UPGRADE"
@@ -30,6 +30,8 @@ class GestureSetupActivity : AppCompatActivity() {
 
     private lateinit var tiltSource: TiltSource
     private lateinit var repository: GestureRepository
+    private lateinit var settings: SettingsRepository
+    private lateinit var hapticManager: HapticManager
     
     private lateinit var tvSequence: TextView
     private lateinit var btnRecord: Button
@@ -56,6 +58,8 @@ class GestureSetupActivity : AppCompatActivity() {
 
         tiltSource = OrientationTiltSource(this)
         repository = GestureRepository(this)
+        settings = SettingsRepository(this)
+        hapticManager = HapticManager(this)
 
         setupListeners()
         setupSensor()
@@ -121,9 +125,7 @@ class GestureSetupActivity : AppCompatActivity() {
 
     private fun saveAndLeave(moves: List<TiltDirection>) {
         repository.saveGesture(moves, GestureFormat.ORIENTATION)
-        // Haptic Success
-        val v = getSystemService(Vibrator::class.java)
-        v?.vibrate(VibrationEffect.createOneShot(300, 255))
+        if (settings.hapticsEnabled) hapticManager.playSuccess()
         // On first run nothing is underneath this screen, so finishing would close the app.
         if (isTaskRoot) {
             UnlockSession.unlock()
@@ -173,7 +175,7 @@ class GestureSetupActivity : AppCompatActivity() {
             if (isRecording) {
                 recordedSequence.add(direction)
                 updateSequenceText()
-                performHaptic()
+                if (settings.hapticsEnabled) hapticManager.playHeavyClick()
                 animateTilt(direction)
             }
         }
@@ -213,11 +215,6 @@ class GestureSetupActivity : AppCompatActivity() {
     
     private fun updateUIState() {
         tvSequence.text = getString(R.string.msg_waiting)
-    }
-
-    private fun performHaptic() {
-        val vibrator = getSystemService(Vibrator::class.java)
-        vibrator?.vibrate(VibrationEffect.createOneShot(40, 150))
     }
 
     override fun onResume() {
