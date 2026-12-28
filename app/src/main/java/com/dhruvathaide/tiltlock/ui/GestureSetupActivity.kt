@@ -36,7 +36,7 @@ class GestureSetupActivity : AppCompatActivity() {
     private lateinit var tvSequence: TextView
     private lateinit var btnRecord: Button
     private lateinit var btnSave: Button
-    private lateinit var btnClear: TextView // Changed to TextView in XML if using TextButton style or just findViewById works
+    private lateinit var btnClear: TextView
     private lateinit var visualizerCard: CardView
     
     private var isRecording = false
@@ -64,7 +64,6 @@ class GestureSetupActivity : AppCompatActivity() {
         setupListeners()
         setupSensor()
         showStep()
-        updateUIState()
     }
 
     /** The instructions and button for the first recording or for the one that confirms it. */
@@ -211,10 +210,6 @@ class GestureSetupActivity : AppCompatActivity() {
             tvSequence.text = describeMoves(recordedSequence)
             tvSequence.alpha = 1f
         }
-    }
-    
-    private fun updateUIState() {
-        tvSequence.text = getString(R.string.msg_waiting)
     }
 
     override fun onResume() {
