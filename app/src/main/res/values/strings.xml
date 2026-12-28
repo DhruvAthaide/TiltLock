@@ -35,6 +35,10 @@
     <string name="dialog_delete_title">Delete file?</string>
     <string name="dialog_delete_message">Delete “%1$s” from the vault? This cannot be undone.</string>
     <string name="action_delete">Delete</string>
+    <string name="action_export">Export</string>
+    <string name="desc_file_options">File options</string>
+    <string name="msg_exported">File exported</string>
+    <string name="msg_export_failed">Could not export this file. If a copy was created, delete it.</string>
     <string name="action_cancel">Cancel</string>
     <string name="msg_file_deleted">File deleted</string>
     <string name="msg_delete_failed">Could not delete this file</string>

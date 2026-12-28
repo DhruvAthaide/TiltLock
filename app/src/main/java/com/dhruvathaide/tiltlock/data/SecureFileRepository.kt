@@ -2,6 +2,7 @@ package com.dhruvathaide.tiltlock.data
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import com.dhruvathaide.tiltlock.util.CryptoManager
 import java.io.File
@@ -86,6 +87,23 @@ class SecureFileRepository(private val context: Context) {
         } finally {
             // A failed authentication still leaves unverified plaintext behind.
             if (!completed) target.delete()
+        }
+    }
+
+    /** Writes the plaintext to a document the user chose. A failed export removes it again. */
+    fun exportFile(encrypted: File, destination: Uri) {
+        try {
+            val sink = context.contentResolver.openOutputStream(destination, "wt")
+                ?: throw IOException("Cannot open the export destination: $destination")
+            sink.use { output -> encrypted.inputStream().use { crypto.decrypt(it, output) } }
+        } catch (failure: Exception) {
+            // Catches everything only to remove the half written document, then rethrows.
+            try {
+                DocumentsContract.deleteDocument(context.contentResolver, destination)
+            } catch (cleanup: Exception) {
+                failure.addSuppressed(cleanup)
+            }
+            throw failure
         }
     }
 

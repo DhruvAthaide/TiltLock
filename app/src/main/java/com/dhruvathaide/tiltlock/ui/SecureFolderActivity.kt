@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.MenuItem
 import android.view.View
+import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,6 +33,8 @@ import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.ProviderException
 
+private const val STATE_PENDING_EXPORT: String = "pending_export"
+
 class SecureFolderActivity : AppCompatActivity() {
 
     private lateinit var viewModel: SecureFolderViewModel
@@ -47,8 +50,23 @@ class SecureFolderActivity : AppCompatActivity() {
         uri?.let { viewModel.importFile(it) }
     }
 
+    /** The picker may outlive this activity, so the choice is part of the saved state. */
+    private var pendingExportPath: String? = null
+
+    private val exportLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { destination ->
+        val path = pendingExportPath
+        pendingExportPath = null
+        if (destination != null) {
+            checkNotNull(path) { "No file was chosen for export to $destination" }
+            viewModel.exportFile(File(path), destination)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingExportPath = savedInstanceState?.getString(STATE_PENDING_EXPORT)
         window.blockScreenshots()
         setContentView(R.layout.activity_secure_folder)
 
@@ -130,7 +148,7 @@ class SecureFolderActivity : AppCompatActivity() {
         recyclerView = findViewById(R.id.recyclerView)
         adapter = SecureFileAdapter(
             onItemClick = { file -> openFile(file) },
-            onDeleteClick = { file -> confirmDelete(file) }
+            onMoreClick = { file, anchor -> showFileMenu(file, anchor) }
         )
         updateLayoutManager()
         recyclerView.adapter = adapter
@@ -143,6 +161,36 @@ class SecureFolderActivity : AppCompatActivity() {
         recyclerView.layoutAnimation = controller
     }
     
+    private fun showFileMenu(file: SecureFile, anchor: View) {
+        val popup = PopupMenu(this, anchor)
+        popup.inflate(R.menu.menu_file_item)
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.action_export -> {
+                    exportTo(file)
+                    true
+                }
+                R.id.action_delete -> {
+                    confirmDelete(file)
+                    true
+                }
+                else -> false
+            }
+        }
+        popup.show()
+    }
+
+    private fun exportTo(file: SecureFile) {
+        pendingExportPath = file.file.path
+        exportLauncher.launch(file.name)
+        UnlockSession.lock()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_PENDING_EXPORT, pendingExportPath)
+    }
+
     private fun confirmDelete(file: SecureFile) {
         AlertDialog.Builder(this)
             .setTitle(R.string.dialog_delete_title)

@@ -73,38 +73,49 @@ class SecureFolderViewModel(
 
     fun importFile(uri: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
-            // The providing app may fail in any of these ways.
-            try {
-                repository.importFile(uri)
-            } catch (e: IOException) {
-                reportImportFailure(e)
-            } catch (e: GeneralSecurityException) {
-                reportImportFailure(e)
-            } catch (e: SecurityException) {
-                reportImportFailure(e)
-            } catch (e: ProviderException) {
-                reportImportFailure(e)
-            }
+            runFileAction(R.string.msg_import_failed) { repository.importFile(uri) }
             loadFiles()
         }
-    }
-
-    private suspend fun reportImportFailure(cause: Exception) {
-        Log.e(LOG_TAG, "Cannot import a file", cause)
-        eventChannel.send(VaultEvent.Message(R.string.msg_import_failed))
     }
 
     fun deleteFile(file: SecureFile) {
         viewModelScope.launch(Dispatchers.IO) {
-            try {
-                repository.deleteFile(file)
+            if (runFileAction(R.string.msg_delete_failed) { repository.deleteFile(file) }) {
                 eventChannel.send(VaultEvent.Message(R.string.msg_file_deleted))
-            } catch (e: IOException) {
-                Log.e(LOG_TAG, "Cannot delete a vault file", e)
-                eventChannel.send(VaultEvent.Message(R.string.msg_delete_failed))
             }
             loadFiles()
         }
+    }
+
+    fun exportFile(encrypted: File, destination: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val exported = runFileAction(R.string.msg_export_failed) {
+                repository.exportFile(encrypted, destination)
+            }
+            if (exported) eventChannel.send(VaultEvent.Message(R.string.msg_exported))
+        }
+    }
+
+    /**
+     * Runs an operation that can fail in the storage, the other app or the Keystore, and tells
+     * the user if it did. Returns whether it succeeded.
+     */
+    private suspend fun runFileAction(@StringRes failureTextId: Int, action: () -> Unit): Boolean {
+        val failure: Exception = try {
+            action()
+            return true
+        } catch (e: IOException) {
+            e
+        } catch (e: GeneralSecurityException) {
+            e
+        } catch (e: SecurityException) {
+            e
+        } catch (e: ProviderException) {
+            e
+        }
+        Log.e(LOG_TAG, "A vault file operation failed", failure)
+        eventChannel.send(VaultEvent.Message(failureTextId))
+        return false
     }
 
     suspend fun decryptFile(file: SecureFile): File =

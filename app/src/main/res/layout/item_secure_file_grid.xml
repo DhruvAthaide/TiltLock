@@ -1,5 +1,6 @@
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="6dp"
@@ -43,7 +44,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:textColor="@color/text_primary"
-            android:text="FILE_DATA"
+            tools:text="holiday.jpg"
             android:maxLines="2"
             android:ellipsize="middle"
             android:fontFamily="sans-serif-medium"
@@ -56,19 +57,20 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="ENCRYPTED"
+            tools:text="Encrypted · JPG"
             android:textColor="@color/text_tertiary"
             android:textSize="10sp"
             android:fontFamily="monospace"
             android:gravity="center"/>
 
-        <!-- Delete Button -->
+        <!-- Export and delete -->
         <ImageView
-            android:id="@+id/ivDelete"
+            android:id="@+id/ivMore"
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:layout_marginTop="8dp"
-            android:src="@drawable/ic_delete"
+            android:contentDescription="@string/desc_file_options"
+            android:src="@drawable/ic_more_vert"
             android:padding="6dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             app:tint="@color/text_tertiary"/>

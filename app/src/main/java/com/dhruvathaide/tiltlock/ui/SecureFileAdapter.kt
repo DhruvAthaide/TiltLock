@@ -10,7 +10,7 @@ import com.dhruvathaide.tiltlock.data.SecureFile
 
 class SecureFileAdapter(
     private val onItemClick: (SecureFile) -> Unit,
-    private val onDeleteClick: (SecureFile) -> Unit
+    private val onMoreClick: (SecureFile, View) -> Unit
 ) : RecyclerView.Adapter<SecureFileAdapter.FileViewHolder>() {
 
     private var files: List<SecureFile> = emptyList()
@@ -48,7 +48,7 @@ class SecureFileAdapter(
         private val tvName: TextView = itemView.findViewById(R.id.fileName)
         private val ivIcon: android.widget.ImageView = itemView.findViewById(R.id.ivIcon)
         private val tvMeta: TextView = itemView.findViewById(R.id.tvMeta)
-        private val ivDelete: android.widget.ImageView = itemView.findViewById(R.id.ivDelete)
+        private val ivMore: android.widget.ImageView = itemView.findViewById(R.id.ivMore)
 
         fun bind(file: SecureFile) {
             tvName.text = file.name
@@ -63,8 +63,8 @@ class SecureFileAdapter(
                 onItemClick(file)
             }
             
-            ivDelete.setOnClickListener {
-                onDeleteClick(file)
+            ivMore.setOnClickListener {
+                onMoreClick(file, ivMore)
             }
         }
         
