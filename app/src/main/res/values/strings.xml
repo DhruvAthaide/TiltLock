@@ -61,6 +61,7 @@
     <string name="msg_imported_original_kept">Added to your vault. The original is still outside it.</string>
     <string name="desc_file_options">File options</string>
     <string name="msg_exported">File exported</string>
+    <string name="msg_empty_file_left">An empty file was left at the location you chose. It is safe to delete.</string>
     <string name="msg_export_failed">Could not export this file. If a copy was created, delete it.</string>
     <string name="action_cancel">Cancel</string>
     <string name="msg_file_deleted">File deleted</string>

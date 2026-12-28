@@ -184,6 +184,14 @@ class SecureFileRepository(private val context: Context) {
         }
     }
 
+    /** Removes a document only if it has no content, so an existing file is never lost. */
+    fun deleteIfEmpty(document: Uri) {
+        if (reportedSize(document) != 0L) return
+        if (!DocumentsContract.deleteDocument(context.contentResolver, document)) {
+            throw IOException("The provider did not delete the empty document: $document")
+        }
+    }
+
     fun clearViewingCopies() {
         clearDecryptedFiles(context.cacheDir)
     }

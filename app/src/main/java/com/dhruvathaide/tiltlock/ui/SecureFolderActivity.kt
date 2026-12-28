@@ -64,6 +64,7 @@ class SecureFolderActivity : AppCompatActivity() {
     private var exportSource: ExportSource? = null
     private var pickedImport: Uri? = null
     private var pickedDestination: Uri? = null
+    private var exportDialog: AlertDialog? = null
 
     private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         pickedImport = uri
@@ -156,21 +157,40 @@ class SecureFolderActivity : AppCompatActivity() {
         pickedImport = null
         val destination = pickedDestination ?: return
         val source = checkNotNull(exportSource) { "No file was chosen for export to $destination" }
-        pickedDestination = null
-        exportSource = null
-        confirmExport(source, destination)
+        // It may still be up from before the screen was left.
+        if (exportDialog?.isShowing != true) exportDialog = confirmExport(source, destination)
     }
 
     // Whoever unlocked may not be who chose the destination, so say what is about to happen.
-    private fun confirmExport(source: ExportSource, destination: Uri) {
+    // The choice stays pending until it is answered, so a recreated screen asks again.
+    private fun confirmExport(source: ExportSource, destination: Uri): AlertDialog =
         AlertDialog.Builder(this)
             .setTitle(R.string.dialog_export_title)
             .setMessage(getString(R.string.dialog_export_message, source.name))
             .setPositiveButton(R.string.action_export) { _, _ ->
-                viewModel.exportFile(File(source.path), destination)
+                if (enforceUnlocked()) {
+                    forgetExportChoice()
+                    viewModel.exportFile(File(source.path), destination)
+                }
             }
-            .setNegativeButton(R.string.action_cancel, null)
+            .setNegativeButton(R.string.action_cancel) { _, _ -> abandonExport(destination) }
+            .setOnCancelListener { abandonExport(destination) }
             .showSecurely()
+
+    private fun abandonExport(destination: Uri) {
+        forgetExportChoice()
+        viewModel.discardExportDestination(destination)
+    }
+
+    private fun forgetExportChoice() {
+        pickedDestination = null
+        exportSource = null
+    }
+
+    override fun onDestroy() {
+        // Dismissing does not count as cancelling, so a pending choice survives recreation.
+        exportDialog?.dismiss()
+        super.onDestroy()
     }
 
     override fun onPause() {

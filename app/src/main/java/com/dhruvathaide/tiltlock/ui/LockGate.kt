@@ -27,10 +27,11 @@ fun Window.blockScreenshots() {
 }
 
 /** Dialogs have their own window, which does not inherit the flag from the activity. */
-fun AlertDialog.Builder.showSecurely() {
+fun AlertDialog.Builder.showSecurely(): AlertDialog {
     val dialog = create()
     dialog.window?.blockScreenshots()
     dialog.show()
+    return dialog
 }
 
 /**

@@ -159,6 +159,13 @@ class SecureFolderViewModel(
         }
     }
 
+    /** The picker has already created the file, which would pass for a finished export. */
+    fun discardExportDestination(destination: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runFileAction(R.string.msg_empty_file_left) { repository.deleteIfEmpty(destination) }
+        }
+    }
+
     private suspend fun <T> whileBusy(action: suspend () -> T): T {
         runningActions.update { it + 1 }
         try {
