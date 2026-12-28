@@ -63,7 +63,8 @@ class LockActivity : AppCompatActivity() {
         // Also moves this activity to the app theme, so it must come first.
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
-        fadeOut(splash)
+        // Before Android 12 the library draws a splash for any activity that asks to fade one.
+        if (!isGate) fadeOut(splash)
         window.blockScreenshots()
         setContentViewEdgeToEdge(R.layout.activity_lock)
 
@@ -108,7 +109,6 @@ class LockActivity : AppCompatActivity() {
         setupObservers()
     }
 
-    /** Only runs when a splash screen was shown, which is not the case for a gate. */
     private fun fadeOut(splash: SplashScreen) {
         splash.setOnExitAnimationListener { provider ->
             provider.iconView.animate().scaleX(SPLASH_ZOOM).scaleY(SPLASH_ZOOM)
