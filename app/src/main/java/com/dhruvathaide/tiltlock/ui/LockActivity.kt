@@ -16,6 +16,8 @@ import androidx.annotation.ColorRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.splashscreen.SplashScreen
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.ViewModelProvider
 import com.dhruvathaide.tiltlock.R
 import com.dhruvathaide.tiltlock.data.AccessLogRepository
@@ -36,6 +38,8 @@ import java.io.IOException
 private const val LOG_TAG: String = "LockActivity"
 private const val PROGRESS_DOT: String = "●"
 private const val STATUS_FILL_ALPHA: Int = 0x26
+private const val SPLASH_FADE_MS: Long = 250
+private const val SPLASH_ZOOM: Float = 1.2f
 
 class LockActivity : AppCompatActivity() {
 
@@ -56,7 +60,10 @@ class LockActivity : AppCompatActivity() {
         get() = intent.getBooleanExtra(EXTRA_GATE, false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Also moves this activity to the app theme, so it must come first.
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        fadeOut(splash)
         window.blockScreenshots()
         setContentViewEdgeToEdge(R.layout.activity_lock)
 
@@ -95,6 +102,16 @@ class LockActivity : AppCompatActivity() {
 
         setupDeviceUnlock()
         setupObservers()
+    }
+
+    /** Only runs when a splash screen was shown, which is not the case for a gate. */
+    private fun fadeOut(splash: SplashScreen) {
+        splash.setOnExitAnimationListener { provider ->
+            provider.iconView.animate().scaleX(SPLASH_ZOOM).scaleY(SPLASH_ZOOM)
+                .setDuration(SPLASH_FADE_MS).start()
+            provider.view.animate().alpha(0f).setDuration(SPLASH_FADE_MS)
+                .withEndAction { provider.remove() }.start()
+        }
     }
 
     private fun removeViewingCopies() {

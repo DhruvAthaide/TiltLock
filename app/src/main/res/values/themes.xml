@@ -11,6 +11,13 @@
         <item name="android:windowBackground">@color/charcoal</item>
     </style>
 
+    <!-- Shown while the app starts, then replaced by Theme.TiltLock. -->
+    <style name="Theme.TiltLock.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/icon_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/tiltlock_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.TiltLock</item>
+    </style>
+
     <style name="Settings" />
 
     <style name="Settings.Section">
