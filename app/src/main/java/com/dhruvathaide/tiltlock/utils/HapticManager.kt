@@ -32,23 +32,15 @@ class HapticManager(context: Context) {
     }
 
     fun playError() {
-         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val timings = longArrayOf(0, 50, 50, 50, 50, 100)
-            val amplitudes = intArrayOf(0, 255, 0, 255, 0, 255)
-            vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
-        } else {
-            vibrator.vibrate(longArrayOf(0, 50, 50, 50, 50, 100), -1)
-        }
+        val timings = longArrayOf(0, 50, 50, 50, 50, 100)
+        val amplitudes = intArrayOf(0, 255, 0, 255, 0, 255)
+        vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
     }
-    
+
     fun playSuccess() {
-         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            // "Boom... click"
-            val timings = longArrayOf(0, 100, 100, 300)
-            val amplitudes = intArrayOf(0, 100, 0, 255)
-            vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
-        } else {
-            vibrator.vibrate(longArrayOf(0, 100, 100, 300), -1)
-        }
+        // "Boom... click"
+        val timings = longArrayOf(0, 100, 100, 300)
+        val amplitudes = intArrayOf(0, 100, 0, 255)
+        vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
     }
 }
