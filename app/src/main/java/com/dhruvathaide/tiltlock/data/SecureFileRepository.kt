@@ -19,8 +19,12 @@ data class SecureFile(
     val isImage: Boolean
 )
 
-/** [isComplete] is false when the stored size differs from what the source app reported. */
-data class ImportedFile(val name: String, val isComplete: Boolean)
+/** How the size of the stored copy compares with what the source app reported. */
+enum class SizeCheck {
+    MATCHES, DIFFERS, UNKNOWN
+}
+
+data class ImportedFile(val name: String, val sizeCheck: SizeCheck)
 
 private val VAULT_LOCK: Any = Any()
 
@@ -103,10 +107,16 @@ class SecureFileRepository(private val context: Context) {
                 throw IOException("Cannot finish the import: ${partial.path}")
             }
             completed = true
-            return ImportedFile(originalName, reportedBytes == null || reportedBytes == verifiedBytes)
+            return ImportedFile(originalName, compareSizes(reportedBytes, verifiedBytes))
         } finally {
             if (!completed) partial.delete()
         }
+    }
+
+    private fun compareSizes(reportedBytes: Long?, storedBytes: Long): SizeCheck = when (reportedBytes) {
+        null -> SizeCheck.UNKNOWN
+        storedBytes -> SizeCheck.MATCHES
+        else -> SizeCheck.DIFFERS
     }
 
     /** Decrypts the whole file, which checks its integrity, and returns the plaintext size. */

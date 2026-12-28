@@ -14,6 +14,7 @@ import com.dhruvathaide.tiltlock.R
 import com.dhruvathaide.tiltlock.data.ImportedFile
 import com.dhruvathaide.tiltlock.data.SecureFile
 import com.dhruvathaide.tiltlock.data.SecureFileRepository
+import com.dhruvathaide.tiltlock.data.SizeCheck
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -116,16 +117,27 @@ class SecureFolderViewModel(
                 runFileAction(R.string.msg_import_failed) { repository.importFile(uri) }
             }
             loadFiles()
-            if (imported != null) offerToDeleteOriginal(uri, imported)
+            if (imported != null) reportImport(uri, imported)
         }
     }
 
-    private suspend fun offerToDeleteOriginal(original: Uri, imported: ImportedFile) {
+    /** Deleting the original is offered only when the copy is known to be all of it. */
+    private suspend fun reportImport(original: Uri, imported: ImportedFile) {
+        when (imported.sizeCheck) {
+            SizeCheck.MATCHES -> offerToDeleteOriginal(original, imported.name)
+            SizeCheck.UNKNOWN ->
+                eventChannel.send(VaultEvent.Message(R.string.msg_imported_original_kept))
+            SizeCheck.DIFFERS ->
+                eventChannel.send(VaultEvent.Message(R.string.msg_imported_size_differs))
+        }
+    }
+
+    private suspend fun offerToDeleteOriginal(original: Uri, name: String) {
         val canDelete = runFileAction(R.string.msg_imported_original_kept) {
-            imported.isComplete && repository.supportsDelete(original)
+            repository.supportsDelete(original)
         } ?: return
         val event = if (canDelete) {
-            VaultEvent.OfferDeleteOriginal(original, imported.name)
+            VaultEvent.OfferDeleteOriginal(original, name)
         } else {
             VaultEvent.Message(R.string.msg_imported_original_kept)
         }
