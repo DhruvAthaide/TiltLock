@@ -263,9 +263,13 @@ class SecureFolderActivity : AppCompatActivity() {
 
     private fun viewFile(copy: File) {
         val uri = FileProvider.getUriForFile(this, "com.dhruvathaide.tiltlock.fileprovider", copy)
+        // The viewer gets a task of its own. In this one it would sit above the vault, and
+        // coming back to TiltLock would show the file without the lock screen.
         val intent = Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, getMimeType(copy))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
+            .addFlags(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
         try {
             startActivity(intent)
             UnlockSession.lock()
