@@ -90,6 +90,16 @@ class SecureFolderViewModel(
 
     // Suspend function to avoid blocking UI during decryption
     suspend fun decryptFile(file: SecureFile): File {
-        return repository.decryptToFile(file)
+        return repository.decryptForViewing(file)
+    }
+
+    /** Runs on the calling thread so that it finishes before another file can be opened. */
+    fun removeViewingCopies() {
+        try {
+            repository.clearViewingCopies()
+        } catch (e: IOException) {
+            Log.e(LOG_TAG, "Cannot remove decrypted copies", e)
+            eventChannel.trySend(VaultEvent.Message(R.string.msg_cleanup_failed))
+        }
     }
 }

@@ -5,11 +5,19 @@ import java.io.IOException
 
 private const val VAULT_DIR: String = "vault"
 
+/** Must match the cache-path in res/xml/file_paths.xml. */
+private const val VIEWER_DIR: String = "viewer"
+
+/** Prefix of the decrypted copies that version 1.0 left in the cacheDir root. */
+private const val LEGACY_TEMP_PREFIX: String = "decrypted_"
+
 /** Vault files are always named by UUID.randomUUID(), library files in filesDir are not. */
 private val STORAGE_NAME: Regex =
     Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 fun vaultDir(filesDir: File): File = File(filesDir, VAULT_DIR)
+
+fun viewerDir(cacheDir: File): File = File(cacheDir, VIEWER_DIR)
 
 fun ensureDirectory(directory: File): File {
     if (!directory.isDirectory && !directory.mkdirs()) {
@@ -31,6 +39,14 @@ fun migrateLegacyVault(filesDir: File) {
                 throw IOException("Cannot move vault file: ${source.path}")
             }
         }
+}
+
+/** Removes the plaintext copies made for viewing. */
+fun clearDecryptedFiles(cacheDir: File) {
+    val legacy = listChildren(cacheDir).filter { it.name.startsWith(LEGACY_TEMP_PREFIX) }
+    (legacy + viewerDir(cacheDir)).filter { it.exists() }.forEach { entry ->
+        if (!entry.deleteRecursively()) throw IOException("Cannot delete: ${entry.path}")
+    }
 }
 
 private fun listChildren(directory: File): List<File> =

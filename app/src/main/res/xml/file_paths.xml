@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <cache-path name="cached_files" path="." />
+    <!-- Only the decrypted copies made for viewing may be shared with other apps. -->
+    <cache-path name="viewer" path="viewer/" />
 </paths>

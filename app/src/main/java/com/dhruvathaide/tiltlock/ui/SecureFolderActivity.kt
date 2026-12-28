@@ -87,6 +87,8 @@ class SecureFolderActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Back from a viewer, its plaintext copy is no longer needed.
+        viewModel.removeViewingCopies()
         // Results and errors wait until the screen is unlocked before they are shown.
         if (enforceUnlocked()) {
             eventsJob = lifecycleScope.launch { viewModel.events.collect(::showEvent) }

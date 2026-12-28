@@ -29,4 +29,17 @@ class VaultStorageTest {
         assertTrue(File(filesDir, "metadata.json").exists())
         assertTrue(File(filesDir, "profileInstalled").exists())
     }
+
+    @Test
+    fun clearingRemovesDecryptedCopiesAndNothingElse() {
+        val cacheDir = folder.root
+        val viewing = File(ensureDirectory(viewerDir(cacheDir)), "view_1.pdf")
+        viewing.writeText("plaintext")
+        File(cacheDir, "decrypted_2.jpg").writeText("plaintext from 1.0")
+        File(cacheDir, "unrelated").writeText("library file")
+
+        clearDecryptedFiles(cacheDir)
+
+        assertEquals(listOf("unrelated"), cacheDir.list()?.toList())
+    }
 }

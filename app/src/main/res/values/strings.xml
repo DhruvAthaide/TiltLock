@@ -39,6 +39,7 @@
     <string name="msg_file_deleted">File deleted</string>
     <string name="msg_delete_failed">Could not delete this file</string>
     <string name="msg_vault_unavailable">Could not open the vault’s storage</string>
+    <string name="msg_cleanup_failed">Could not remove temporary copies of opened files</string>
     <string name="dialog_names_title">File names can’t be read</string>
     <string name="dialog_names_message">The list of file names is damaged. Your files are still in the vault and can be shown without their names.</string>
     <string name="action_show_without_names">Show without names</string>

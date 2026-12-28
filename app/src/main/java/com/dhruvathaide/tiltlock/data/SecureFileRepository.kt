@@ -76,22 +76,28 @@ class SecureFileRepository(private val context: Context) {
         }
     }
 
-    fun decryptToFile(secureFile: SecureFile): File {
-        // Keep the extension so that viewers can tell what kind of file it is.
-        val originalName = secureFile.name
-        val extension = if (originalName.contains(".")) {
-             "." + originalName.substringAfterLast(".")
-        } else ".tmp"
+    /** Writes a plaintext copy for another app to open. [clearViewingCopies] removes it. */
+    fun decryptForViewing(secureFile: SecureFile): File {
+        // Keep the extension so that viewers can tell what kind of file it is. It comes from
+        // the providing app, so only letters and digits are allowed into the path.
+        val extension = secureFile.name.substringAfterLast('.', "").filter { it.isLetterOrDigit() }
+        val suffix = if (extension.isEmpty()) ".bin" else ".$extension"
+        val target = File.createTempFile("view_", suffix, ensureDirectory(viewerDir(context.cacheDir)))
+        var completed = false
+        try {
+            secureFile.file.inputStream().use { input ->
+                target.outputStream().use { crypto.decrypt(input, it) }
+            }
+            completed = true
+            return target
+        } finally {
+            // A failed authentication still leaves unverified plaintext behind.
+            if (!completed) target.delete()
+        }
+    }
 
-        val tempFile = File.createTempFile("decrypted_", extension, context.cacheDir)
-        val inputStream = secureFile.file.inputStream()
-        val outputStream = FileOutputStream(tempFile)
-        
-        crypto.decrypt(inputStream, outputStream)
-        
-        inputStream.close()
-        outputStream.close()
-        return tempFile
+    fun clearViewingCopies() {
+        clearDecryptedFiles(context.cacheDir)
     }
 
     private fun getExtension(uri: Uri): String {
