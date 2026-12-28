@@ -11,6 +11,9 @@ private const val VIEWER_DIR: String = "viewer"
 /** Prefix of the decrypted copies that version 1.0 left in the cacheDir root. */
 private const val LEGACY_TEMP_PREFIX: String = "decrypted_"
 
+/** Suffix of an import that has not completed yet. */
+private const val PARTIAL_SUFFIX: String = ".part"
+
 /** Vault files are always named by UUID.randomUUID(), library files in filesDir are not. */
 private val STORAGE_NAME: Regex =
     Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
@@ -18,6 +21,9 @@ private val STORAGE_NAME: Regex =
 fun vaultDir(filesDir: File): File = File(filesDir, VAULT_DIR)
 
 fun viewerDir(cacheDir: File): File = File(cacheDir, VIEWER_DIR)
+
+fun partialFile(filesDir: File, storageName: String): File =
+    File(vaultDir(filesDir), storageName + PARTIAL_SUFFIX)
 
 fun ensureDirectory(directory: File): File {
     if (!directory.isDirectory && !directory.mkdirs()) {
@@ -39,6 +45,13 @@ fun migrateLegacyVault(filesDir: File) {
                 throw IOException("Cannot move vault file: ${source.path}")
             }
         }
+}
+
+/** Removes what is left of imports that were interrupted, for example by the process dying. */
+fun clearPartialImports(filesDir: File) {
+    listChildren(ensureDirectory(vaultDir(filesDir)))
+        .filter { it.name.endsWith(PARTIAL_SUFFIX) }
+        .forEach { if (!it.delete()) throw IOException("Cannot delete: ${it.path}") }
 }
 
 /** Removes the plaintext copies made for viewing. */

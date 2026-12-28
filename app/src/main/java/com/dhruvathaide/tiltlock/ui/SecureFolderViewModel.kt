@@ -18,6 +18,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.security.GeneralSecurityException
+import java.security.ProviderException
 
 private const val LOG_TAG: String = "SecureFolder"
 
@@ -71,9 +73,25 @@ class SecureFolderViewModel(
 
     fun importFile(uri: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
-            repository.importFile(uri)
+            // The providing app may fail in any of these ways.
+            try {
+                repository.importFile(uri)
+            } catch (e: IOException) {
+                reportImportFailure(e)
+            } catch (e: GeneralSecurityException) {
+                reportImportFailure(e)
+            } catch (e: SecurityException) {
+                reportImportFailure(e)
+            } catch (e: ProviderException) {
+                reportImportFailure(e)
+            }
             loadFiles()
         }
+    }
+
+    private suspend fun reportImportFailure(cause: Exception) {
+        Log.e(LOG_TAG, "Cannot import a file", cause)
+        eventChannel.send(VaultEvent.Message(R.string.msg_import_failed))
     }
 
     fun deleteFile(file: SecureFile) {

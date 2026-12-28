@@ -2,9 +2,9 @@ package com.dhruvathaide.tiltlock.data
 
 import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import com.dhruvathaide.tiltlock.util.CryptoManager
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
 import java.util.UUID
 
@@ -23,7 +23,11 @@ class SecureFileRepository(private val context: Context) {
 
     /** Brings storage up to date. Call before the first listing. */
     fun prepareVault() {
-        synchronized(VAULT_LOCK) { migrateLegacyVault(context.filesDir) }
+        // The lock keeps a running import's partial file from being removed.
+        synchronized(VAULT_LOCK) {
+            migrateLegacyVault(context.filesDir)
+            clearPartialImports(context.filesDir)
+        }
     }
 
     fun getFiles(): List<SecureFile> = listVaultFiles(metadata.read())
@@ -42,37 +46,26 @@ class SecureFileRepository(private val context: Context) {
                 )
             }.sortedByDescending { it.file.lastModified() }
 
+    /** Encrypts into a partial file first, so that a failed import never appears in the vault. */
     fun importFile(uri: Uri) {
-        val returnCursor = context.contentResolver.query(uri, null, null, null, null)
-        val nameIndex = returnCursor?.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-        returnCursor?.moveToFirst()
-        val originalName = if (nameIndex != null && nameIndex >= 0) {
-            returnCursor.getString(nameIndex)
-        } else {
-            "Unknown_File" + getExtension(uri)
-        }
-        returnCursor?.close()
-
-        val inputStream = context.contentResolver.openInputStream(uri) ?: return
-        // Use a random UUID for the storage filename to be safe/secure
-        // But keep extension for some basic recovery if metadata is lost? 
-        // Better to obfuscate.
-        val storageName = UUID.randomUUID().toString()
-        val file = File(ensureDirectory(vaultDir(context.filesDir)), storageName)
-        
-        try {
-            val outputStream = FileOutputStream(file)
-            crypto.encrypt(inputStream, outputStream)
-            inputStream.close()
-            outputStream.close()
-            
-            // Save metadata
-            metadata.update { it + (storageName to originalName) }
-
-        } catch (e: Exception) {
-            e.printStackTrace()
-            // Cleanup
-            if (file.exists()) file.delete()
+        synchronized(VAULT_LOCK) {
+            val originalName = displayName(uri)
+            val storageName = UUID.randomUUID().toString()
+            val directory = ensureDirectory(vaultDir(context.filesDir))
+            val partial = partialFile(context.filesDir, storageName)
+            val source = context.contentResolver.openInputStream(uri)
+                ?: throw IOException("Cannot open the file to import: $uri")
+            var completed = false
+            try {
+                source.use { input -> partial.outputStream().use { crypto.encrypt(input, it) } }
+                metadata.update { it + (storageName to originalName) }
+                if (!partial.renameTo(File(directory, storageName))) {
+                    throw IOException("Cannot finish the import: ${partial.path}")
+                }
+                completed = true
+            } finally {
+                if (!completed) partial.delete()
+            }
         }
     }
 
@@ -100,13 +93,13 @@ class SecureFileRepository(private val context: Context) {
         clearDecryptedFiles(context.cacheDir)
     }
 
-    private fun getExtension(uri: Uri): String {
-        val mimeType = context.contentResolver.getType(uri)
-        return if (mimeType != null) {
-            val ext = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType)
-            if (ext != null) ".$ext" else ""
-        } else {
-            ""
+    private fun displayName(uri: Uri): String {
+        val columns = arrayOf(OpenableColumns.DISPLAY_NAME)
+        val cursor = context.contentResolver.query(uri, columns, null, null, null)
+            ?: throw IOException("No file information for: $uri")
+        return cursor.use {
+            if (!it.moveToFirst()) throw IOException("Empty file information for: $uri")
+            it.getString(0) ?: throw IOException("The file has no name: $uri")
         }
     }
 
