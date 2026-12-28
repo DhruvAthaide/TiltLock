@@ -27,6 +27,7 @@ import com.dhruvathaide.tiltlock.data.AccessLogRepository
 import com.dhruvathaide.tiltlock.data.SecureFile
 import com.dhruvathaide.tiltlock.data.SecureFileRepository
 import com.dhruvathaide.tiltlock.security.UnlockSession
+import com.dhruvathaide.tiltlock.utils.addItemAnimations
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Job
@@ -211,13 +212,7 @@ class SecureFolderActivity : AppCompatActivity() {
         )
         updateLayoutManager()
         recyclerView.adapter = adapter
-        
-        // Add item animations
-        val animation = android.view.animation.AnimationUtils.loadAnimation(this, R.anim.item_animation)
-        val controller = android.view.animation.LayoutAnimationController(animation)
-        controller.delay = 0.1f
-        controller.order = android.view.animation.LayoutAnimationController.ORDER_NORMAL
-        recyclerView.layoutAnimation = controller
+        recyclerView.addItemAnimations()
     }
     
     private fun showFileMenu(file: SecureFile, anchor: View) {
