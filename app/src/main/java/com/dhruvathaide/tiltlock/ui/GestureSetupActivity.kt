@@ -1,6 +1,7 @@
 package com.dhruvathaide.tiltlock.ui
 
 import android.animation.ObjectAnimator
+import android.content.Intent
 import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -16,6 +17,7 @@ import com.dhruvathaide.tiltlock.data.GestureRepository
 import com.dhruvathaide.tiltlock.data.TiltDirection
 import com.dhruvathaide.tiltlock.data.TiltSensorManager
 import com.dhruvathaide.tiltlock.security.MIN_GESTURE_LENGTH
+import com.dhruvathaide.tiltlock.security.UnlockSession
 
 class GestureSetupActivity : AppCompatActivity() {
 
@@ -67,6 +69,11 @@ class GestureSetupActivity : AppCompatActivity() {
             // Haptic Success
             val v = getSystemService(Vibrator::class.java)
             v?.vibrate(VibrationEffect.createOneShot(300, 255))
+            // On first run nothing is underneath this screen, so finishing would close the app.
+            if (isTaskRoot) {
+                UnlockSession.unlock()
+                startActivity(Intent(this, SecureFolderActivity::class.java))
+            }
             finish()
         }
 
