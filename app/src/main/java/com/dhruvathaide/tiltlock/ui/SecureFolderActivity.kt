@@ -80,9 +80,7 @@ class SecureFolderActivity : AppCompatActivity() {
         pickedImport = uri
     }
 
-    private val exportLauncher = registerForActivityResult(
-        ActivityResultContracts.CreateDocument("application/octet-stream")
-    ) { destination ->
+    private val exportLauncher = registerForActivityResult(CreateTypedDocument()) { destination ->
         pickedDestination = destination
         if (destination == null) exportSource = null
     }
@@ -379,7 +377,7 @@ class SecureFolderActivity : AppCompatActivity() {
         // The viewer gets a task of its own. In this one it would sit above the vault, and
         // coming back to TiltLock would show the file without the lock screen.
         val intent = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, getMimeType(copy))
+            .setDataAndType(uri, mimeTypeOf(copy.name) ?: "*/*")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
             .addFlags(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
@@ -397,12 +395,6 @@ class SecureFolderActivity : AppCompatActivity() {
         Toast.makeText(this, R.string.msg_open_failed, Toast.LENGTH_SHORT).show()
     }
     
-    private fun getMimeType(file: File): String {
-        val ext = file.extension.lowercase()
-        val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
-        return mime ?: "*/*"
-    }
-
     private fun handleMenu(item: MenuItem): Boolean {
         return when (item.itemId) {
             R.id.action_toggle_view -> {
