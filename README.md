@@ -1,87 +1,72 @@
-# 🔐 TiltLock
+# TiltLock
 
-> **Reimagining Pattern Locks with Invisible Motion Gestures.**
+An Android file vault that you open by tilting your phone.
 
-**TiltLock** is a privacy-focused security application that abandons traditional PINs and touch patterns in favor of **gyroscope-based tilt gestures**. By rotating your device in a custom secret sequence (e.g., *Left -> Right -> Forward*), you unlock a secure vault for your most sensitive files and photos.
+TiltLock keeps photos, videos and documents encrypted inside the app. You open the vault with a sequence of tilts that you record yourself, such as left, right, up, down. Your fingerprint or device PIN works too.
 
-![Banner Placeholder](https://via.placeholder.com/800x400?text=TiltLock+Banner)
+## What it does
 
-## 🚀 Key Features
+### Locking
+- Record a gesture of at least 4 tilts and confirm it by repeating it.
+- Use your fingerprint, face or device PIN when tilting is not practical.
+- Five wrong gestures start a wait of 30 seconds. The wait doubles with each further failure, up to 30 minutes.
+- The vault locks as soon as you leave the app or the screen turns off.
+- Screens in the app are blocked from screenshots, screen recordings and the Recents preview.
 
-### 🌪️ Motion-Based Authentication
-- **Invisible Patterns**: Unlock your phone without touching the screen in a way that shoulder surfers can track.
-- **Custom Sequences**: Record your own unique tilt combinations.
-- **Adaptive Sensitivity**: Configurable sensor thresholds to distinguish between natural movement and intentional gestures.
+### Files
+- Import any file through the system file picker, then choose whether to delete the original.
+- View files in grid or list layout, open them in another app, export them or delete them.
+- Add a file straight from the home screen widget. The widget shows no file names or previews.
 
-### 🛡️ Secure Vault
-- **AES-256 Encryption**: Files are encrypted using the **Android Keystore System** (AES/GCM/NoPadding).
-- **On-the-fly Decryption**: Stream media directly from the vault without permanently decrypting files to storage.
-- **Stealth Folder**: Hide photos, videos, and documents away from gallery apps.
+### Access log
+- Lists when the vault was opened and when a wrong gesture was entered.
+- Keeps the latest 50 entries of each kind.
 
-### 👁️ Break-In Monitor
-- **Intruder Logging**: Tracks every failed unlock attempt.
-- **Timeline View**: View a history of when and how many times someone tried to access your vault.
-- **Glitch Feedback**: Failed attempts trigger a "Cyber-Noir" glitch animation and haptic feedback to deter intruders.
+## How your data is protected
 
-### 🎨 Cyber-Noir Aesthetic
-- **Immersive UI**: Features a dark, high-contrast design with neon accents.
-- **Parallax Effects**: UI elements shift and rotate in real-time based on device orientation.
-- **Haptic Feedback**: Rich tactile responses for every tick, lock, and unlock event.
+| Data | Protection |
+|------|------------|
+| Files | AES-256-GCM in segments, with a separate key for each file. That key is encrypted by the vault key in the Android Keystore. |
+| File names, gesture and access log | Encrypted with a second AES-256-GCM key in the Android Keystore. |
+| Settings and the wrong attempt counter | Stored as plain values. They contain no file or gesture data. |
 
----
+The app has no internet permission, and Android backup is turned off.
 
-## 🛠️ Technical Stack
+Things to know:
+- Opening a file writes a decrypted copy to the app cache so that another app can read it. TiltLock removes the copy when you return.
+- Exporting a file writes it unencrypted to the place you choose.
+- The Keystore keys are not tied to a fingerprint or PIN check. The lock is enforced by the app.
+- The keys never leave the device. Uninstalling the app or clearing its data removes the vault for good.
 
-- **Language**: [Kotlin](https://kotlinlang.org/)
-- **Architecture**: MVVM (Model-View-ViewModel)
-- **Sensors**: `android.hardware.SensorManager` (Gyroscope filtering & State Machine)
-- **Security**: `javax.crypto` meets `AndroidKeyStore`
-- **Persistence**: `SharedPreferences` + `Gson` (Lightweight JSON logging)
-- **Concurrency**: Kotlin Coroutines & LiveData
+## Requirements
 
----
+- Android 8.0 (API 26) or later
+- A gyroscope
 
-## 📸 Screenshots
+## Building
 
-| Lock Screen | Secure Vault | Break-In Log |
-|:-----------:|:------------:|:------------:|
-| ![Lock](Images/TiltLock-Screen1.jpeg) | ![Vault](Images/TiltLock-Screen3.jpeg) | ![Log](Images/TiltLock-Screen4.jpeg) |
-
----
-
-## 📥 Getting Started
-
-### Prerequisites
-- Android Studio Iguana or newer
-- KeyStore suitable for signing (debug key provided)
-- Physical Device (Emulators may struggle with Gyroscope simulation)
-
-### Installation
-1. **Clone the repository**
+1. Clone the repository.
    ```bash
    git clone https://github.com/DhruvAthaide/TiltLock.git
    ```
-2. **Open in Android Studio**
-   - File -> Open -> Select `TiltLock/build.gradle.kts`
-3. **Build & Run**
-   - Connect your physical Android device.
-   - Run the `app` configuration.
+2. Open it in an Android Studio version that supports Android Gradle plugin 8.10, with Android SDK 36 installed.
+3. Run the `app` configuration on a phone. The emulator can report sensor values, but tilting a real phone is the only good test of the gesture.
 
----
+Unit tests run with `./gradlew testDebugUnitTest`. Device tests are in `app/src/androidTest`.
 
-## 🤝 Contributing
+## Built with
 
-Contributions are welcome! Please fork the repository and submit a pull request for any features, bug fixes, or enhancements.
+- Kotlin, coroutines and AndroidX lifecycle
+- Android Keystore and Tink for encryption
+- AndroidX Biometric
+- Material Components with XML layouts
 
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+## Contributing
 
-## 📄 License
+Fork the repository, make your change on a branch and open a pull request.
 
-Distributed under the MIT License. See `LICENSE` for more information.
+## License
 
----
-*Built with ❤️ by [Dhruv Athaide](https://github.com/DhruvAthaide)*
+MIT. See [LICENSE](LICENSE).
+
+Built by [Dhruv Athaide](https://github.com/DhruvAthaide).
