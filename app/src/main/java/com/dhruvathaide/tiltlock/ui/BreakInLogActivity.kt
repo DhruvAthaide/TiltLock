@@ -23,6 +23,7 @@ class BreakInLogActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.blockScreenshots()
         setContentView(R.layout.activity_break_in_log)
 
         repository = AccessLogRepository(this)

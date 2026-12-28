@@ -40,6 +40,7 @@ class LockActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.blockScreenshots()
         setContentView(R.layout.activity_lock)
         
         // ... (views)

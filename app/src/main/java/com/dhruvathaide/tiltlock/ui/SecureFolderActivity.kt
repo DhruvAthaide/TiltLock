@@ -39,6 +39,7 @@ class SecureFolderActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.blockScreenshots()
         setContentView(R.layout.activity_secure_folder)
 
         prefs = getSharedPreferences("secure_prefs", MODE_PRIVATE)
@@ -104,7 +105,7 @@ class SecureFolderActivity : AppCompatActivity() {
     }
     
     private fun confirmDelete(file: SecureFile) {
-        androidx.appcompat.app.AlertDialog.Builder(this)
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle(R.string.dialog_delete_title)
             .setMessage(getString(R.string.dialog_delete_message, file.name))
             .setPositiveButton(R.string.action_delete) { _, _ ->
@@ -112,7 +113,10 @@ class SecureFolderActivity : AppCompatActivity() {
                 Toast.makeText(this, R.string.msg_file_deleted, Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton(R.string.action_cancel, null)
-            .show()
+            .create()
+        // Dialogs have their own window, which does not inherit the flag from the activity.
+        dialog.window?.blockScreenshots()
+        dialog.show()
     }
     
     private fun updateLayoutManager() {

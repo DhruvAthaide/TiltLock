@@ -16,6 +16,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.blockScreenshots()
         setContentView(R.layout.activity_settings)
 
         settings = SettingsRepository(this)
