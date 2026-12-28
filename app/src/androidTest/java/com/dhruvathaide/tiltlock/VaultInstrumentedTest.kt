@@ -6,13 +6,16 @@ import android.graphics.Bitmap
 import android.media.ExifInterface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.dhruvathaide.tiltlock.data.NAMES_LABEL
 import com.dhruvathaide.tiltlock.data.SecureFileRepository
 import com.dhruvathaide.tiltlock.data.decodeThumbnail
 import com.dhruvathaide.tiltlock.data.vaultDir
 import com.dhruvathaide.tiltlock.util.CryptoManager
+import com.dhruvathaide.tiltlock.util.DataCipher
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -152,6 +155,7 @@ class VaultInstrumentedTest {
         val copy = repository.decryptForViewing(stored) {}
 
         assertEquals("note.txt", stored.name)
+        assertFalse("note.txt" in metadata.readBytes().decodeToString())
         assertEquals(moved, stored.file)
         assertArrayEquals(content, copy.readBytes())
     }
@@ -169,7 +173,8 @@ class VaultInstrumentedTest {
 
         val kept = context.filesDir.listFiles().orEmpty()
             .single { it.name.startsWith("metadata.json.damaged-") }
-        assertEquals("{\"cut off", kept.readText())
+        val keptText = DataCipher().open(kept.readBytes(), NAMES_LABEL).decodeToString()
+        assertEquals("{\"cut off", keptText)
     }
 
     @Test

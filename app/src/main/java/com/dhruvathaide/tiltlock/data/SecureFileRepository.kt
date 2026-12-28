@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import com.dhruvathaide.tiltlock.util.CryptoManager
+import com.dhruvathaide.tiltlock.util.DataCipher
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -66,12 +67,13 @@ private class CheckedOutputStream(
 class SecureFileRepository(private val context: Context) {
 
     private val crypto = CryptoManager()
-    private val metadata = MetadataStore(context.filesDir)
+    private val metadata = MetadataStore(context.filesDir, DataCipher())
 
     /** Brings storage up to date. Call before the first listing. */
     fun prepareVault() {
         synchronized(VAULT_LOCK) {
             migrateLegacyVault(context.filesDir)
+            metadata.encryptIfPlain()
             if (!clearedOldPartialImports) {
                 clearPartialImports(context.filesDir)
                 clearedOldPartialImports = true

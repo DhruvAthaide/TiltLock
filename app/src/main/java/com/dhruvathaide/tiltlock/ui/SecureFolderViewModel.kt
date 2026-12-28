@@ -15,6 +15,7 @@ import com.dhruvathaide.tiltlock.data.ImportedFile
 import com.dhruvathaide.tiltlock.data.SecureFile
 import com.dhruvathaide.tiltlock.data.SecureFileRepository
 import com.dhruvathaide.tiltlock.data.SizeCheck
+import com.dhruvathaide.tiltlock.util.DamagedDataException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.ensureActive
@@ -96,9 +97,12 @@ class SecureFolderViewModel(
             }
             try {
                 _files.postValue(repository.getFiles())
+            } catch (e: DamagedDataException) {
+                Log.e(LOG_TAG, "The file names are damaged", e)
+                eventChannel.send(VaultEvent.NamesUnreadable)
             } catch (e: IOException) {
                 Log.e(LOG_TAG, "Cannot read the vault", e)
-                eventChannel.send(VaultEvent.NamesUnreadable)
+                eventChannel.send(VaultEvent.Message(R.string.msg_vault_unavailable))
             }
         }
     }
