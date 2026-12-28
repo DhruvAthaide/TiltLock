@@ -31,11 +31,10 @@
         <activity android:name=".ui.SecureFolderActivity" android:screenOrientation="portrait"/>
         <activity android:name=".ui.SettingsActivity" android:screenOrientation="portrait"/>
         <activity android:name=".ui.BreakInLogActivity" android:screenOrientation="portrait"/>
-        <!-- Only hosts the file picker, so it has no window of its own to show. -->
+        <!-- Only hosts the file picker. Opaque, so that nothing in the task shows behind it. -->
         <activity
             android:name=".ui.AddFileActivity"
-            android:exported="false"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+            android:exported="false"/>
 
         <receiver
             android:name=".ui.VaultWidgetProvider"
