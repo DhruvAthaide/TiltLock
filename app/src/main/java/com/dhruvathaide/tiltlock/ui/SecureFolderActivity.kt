@@ -45,7 +45,7 @@ import java.security.ProviderException
 
 private const val STATE_EXPORT_PATH: String = "export_path"
 private const val STATE_EXPORT_NAME: String = "export_name"
-private const val STATE_PICKED_IMPORT: String = "picked_import"
+private const val STATE_PICKED_IMPORTS: String = "picked_imports"
 private const val STATE_PICKED_DESTINATION: String = "picked_destination"
 private const val FAILED_ATTEMPTS_MS: Int = 10_000
 
@@ -71,14 +71,14 @@ class SecureFolderActivity : AppCompatActivity() {
     // it. What it returns is only acted on once the vault is unlocked, and it is part of the
     // saved state because the picker may outlive this activity.
     private var exportSource: ExportSource? = null
-    private var pickedImport: Uri? = null
+    private var pickedImports: List<Uri> = emptyList()
     private var pickedDestination: Uri? = null
     private var exportDialog: AlertDialog? = null
     private var namesDialog: AlertDialog? = null
     private var fileDialogs: List<AlertDialog> = emptyList()
 
     private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        pickedImport = uri
+        if (uri != null) pickedImports += uri
     }
 
     private val exportLauncher = registerForActivityResult(CreateTypedDocument()) { destination ->
@@ -129,7 +129,8 @@ class SecureFolderActivity : AppCompatActivity() {
 
     /** A file picked from the widget, imported like any other once unlocked. */
     private fun takeImport(intent: Intent) {
-        if (intent.action == ACTION_IMPORT) pickedImport = intent.data
+        if (intent.action != ACTION_IMPORT) return
+        intent.data?.let { pickedImports += it }
     }
 
     private fun pickFileToImport() {
@@ -180,8 +181,8 @@ class SecureFolderActivity : AppCompatActivity() {
     }
 
     private fun handlePickerResults() {
-        pickedImport?.let(viewModel::importFile)
-        pickedImport = null
+        pickedImports.forEach(viewModel::importFile)
+        pickedImports = emptyList()
         val destination = pickedDestination ?: return
         val source = checkNotNull(exportSource) { "No file was chosen for export to $destination" }
         // It may still be up from before the screen was left.
@@ -318,7 +319,7 @@ class SecureFolderActivity : AppCompatActivity() {
             outState.putString(STATE_EXPORT_PATH, it.path)
             outState.putString(STATE_EXPORT_NAME, it.name)
         }
-        outState.putString(STATE_PICKED_IMPORT, pickedImport?.toString())
+        outState.putStringArrayList(STATE_PICKED_IMPORTS, ArrayList(pickedImports.map(Uri::toString)))
         outState.putString(STATE_PICKED_DESTINATION, pickedDestination?.toString())
     }
 
@@ -326,7 +327,7 @@ class SecureFolderActivity : AppCompatActivity() {
         val path = state.getString(STATE_EXPORT_PATH)
         val name = state.getString(STATE_EXPORT_NAME)
         exportSource = if (path != null && name != null) ExportSource(path, name) else null
-        pickedImport = state.getString(STATE_PICKED_IMPORT)?.let(Uri::parse)
+        pickedImports = state.getStringArrayList(STATE_PICKED_IMPORTS).orEmpty().map(Uri::parse)
         pickedDestination = state.getString(STATE_PICKED_DESTINATION)?.let(Uri::parse)
     }
 
