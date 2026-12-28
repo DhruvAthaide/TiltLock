@@ -1,9 +1,11 @@
 package com.dhruvathaide.tiltlock.ui
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import android.view.MenuItem
 import android.view.View
 import android.widget.TextView
@@ -13,6 +15,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
@@ -25,6 +28,9 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.io.File
+import java.io.IOException
+import java.security.GeneralSecurityException
+import java.security.ProviderException
 
 class SecureFolderActivity : AppCompatActivity() {
 
@@ -35,6 +41,7 @@ class SecureFolderActivity : AppCompatActivity() {
     private var isGridView = true // Default to Grid
     private lateinit var prefs: android.content.SharedPreferences
     private var eventsJob: Job? = null
+    private var openingFile: Job? = null
 
     private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { viewModel.importFile(it) }
@@ -87,8 +94,9 @@ class SecureFolderActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Back from a viewer, its plaintext copy is no longer needed.
-        viewModel.removeViewingCopies()
+        // Back from a viewer, its plaintext copy is no longer needed. Skip while one is
+        // still being written.
+        if (openingFile?.isActive != true) viewModel.removeViewingCopies()
         // Results and errors wait until the screen is unlocked before they are shown.
         if (enforceUnlocked()) {
             eventsJob = lifecycleScope.launch { viewModel.events.collect(::showEvent) }
@@ -175,28 +183,41 @@ class SecureFolderActivity : AppCompatActivity() {
     }
 
     private fun openFile(secureFile: SecureFile) {
-        lifecycleScope.launch {
+        // A second tap while a large file is still decrypting must not open it twice.
+        if (openingFile?.isActive == true) return
+        openingFile = lifecycleScope.launch {
             try {
-                // Decrypt to cache
-                val decryptedFile = viewModel.decryptFile(secureFile)
-                
-                // Open with Intent
-                val uri = FileProvider.getUriForFile(
-                    this@SecureFolderActivity,
-                    "com.dhruvathaide.tiltlock.fileprovider",
-                    decryptedFile
-                )
-                
-                val intent = Intent(Intent.ACTION_VIEW)
-                intent.setDataAndType(uri, getMimeType(decryptedFile))
-                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                startActivity(intent)
-                UnlockSession.lock()
-            } catch (e: Exception) {
-                Toast.makeText(this@SecureFolderActivity, R.string.msg_open_failed, Toast.LENGTH_SHORT).show()
-                e.printStackTrace()
+                val copy = viewModel.decryptFile(secureFile)
+                // The user may have left the app while the file was decrypting.
+                val inFront = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                if (inFront && UnlockSession.isUnlocked) viewFile(copy) else copy.delete()
+            } catch (e: IOException) {
+                reportOpenFailure(e)
+            } catch (e: GeneralSecurityException) {
+                reportOpenFailure(e)
+            } catch (e: ProviderException) {
+                reportOpenFailure(e)
             }
         }
+    }
+
+    private fun viewFile(copy: File) {
+        val uri = FileProvider.getUriForFile(this, "com.dhruvathaide.tiltlock.fileprovider", copy)
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, getMimeType(copy))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try {
+            startActivity(intent)
+            UnlockSession.lock()
+        } catch (e: ActivityNotFoundException) {
+            copy.delete()
+            reportOpenFailure(e)
+        }
+    }
+
+    private fun reportOpenFailure(cause: Exception) {
+        Log.e("SecureFolder", "Cannot open a vault file", cause)
+        Toast.makeText(this, R.string.msg_open_failed, Toast.LENGTH_SHORT).show()
     }
     
     private fun getMimeType(file: File): String {

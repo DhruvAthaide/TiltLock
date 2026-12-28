@@ -15,6 +15,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
@@ -88,10 +89,8 @@ class SecureFolderViewModel(
         }
     }
 
-    // Suspend function to avoid blocking UI during decryption
-    suspend fun decryptFile(file: SecureFile): File {
-        return repository.decryptForViewing(file)
-    }
+    suspend fun decryptFile(file: SecureFile): File =
+        withContext(Dispatchers.IO) { repository.decryptForViewing(file) }
 
     /** Runs on the calling thread so that it finishes before another file can be opened. */
     fun removeViewingCopies() {
