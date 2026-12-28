@@ -8,6 +8,7 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.asLiveData
 import androidx.lifecycle.viewModelScope
 import com.dhruvathaide.tiltlock.R
 import com.dhruvathaide.tiltlock.data.ImportedFile
@@ -16,7 +17,10 @@ import com.dhruvathaide.tiltlock.data.SecureFileRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -47,6 +51,11 @@ class SecureFolderViewModel(
     // A channel holds events until the screen is unlocked and listening again.
     private val eventChannel = Channel<VaultEvent>(Channel.BUFFERED)
     val events: Flow<VaultEvent> = eventChannel.receiveAsFlow()
+
+    private val runningActions = MutableStateFlow(0)
+
+    /** True while a file is being imported, opened or exported. */
+    val isBusy: LiveData<Boolean> = runningActions.map { it > 0 }.asLiveData()
 
     private val thumbnails = object : LruCache<String, Bitmap>(THUMBNAIL_CACHE_BYTES) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
@@ -103,7 +112,9 @@ class SecureFolderViewModel(
 
     fun importFile(uri: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
-            val imported = runFileAction(R.string.msg_import_failed) { repository.importFile(uri) }
+            val imported = whileBusy {
+                runFileAction(R.string.msg_import_failed) { repository.importFile(uri) }
+            }
             loadFiles()
             if (imported != null) offerToDeleteOriginal(uri, imported)
         }
@@ -139,9 +150,21 @@ class SecureFolderViewModel(
 
     fun exportFile(encrypted: File, destination: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
-            runFileAction(R.string.msg_export_failed) { repository.exportFile(encrypted, destination) }
-                ?: return@launch
+            whileBusy {
+                runFileAction(R.string.msg_export_failed) {
+                    repository.exportFile(encrypted, destination)
+                }
+            } ?: return@launch
             eventChannel.send(VaultEvent.Message(R.string.msg_exported))
+        }
+    }
+
+    private suspend fun <T> whileBusy(action: suspend () -> T): T {
+        runningActions.update { it + 1 }
+        try {
+            return action()
+        } finally {
+            runningActions.update { it - 1 }
         }
     }
 
@@ -175,7 +198,9 @@ class SecureFolderViewModel(
         var copy: File? = null
         var delivered = false
         try {
-            withContext(Dispatchers.IO) { copy = repository.decryptForViewing(file) }
+            whileBusy {
+                withContext(Dispatchers.IO) { copy = repository.decryptForViewing(file) }
+            }
             delivered = true
             return checkNotNull(copy) { "No copy was made of ${file.file.path}" }
         } finally {

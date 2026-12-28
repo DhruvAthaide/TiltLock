@@ -9,13 +9,13 @@ import android.util.Log
 import android.view.MenuItem
 import android.view.View
 import android.widget.PopupMenu
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.FileProvider
+import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -45,7 +45,7 @@ class SecureFolderActivity : AppCompatActivity() {
 
     private lateinit var viewModel: SecureFolderViewModel
     private lateinit var adapter: SecureFileAdapter
-    private lateinit var emptyState: TextView
+    private lateinit var emptyState: View
     private lateinit var recyclerView: RecyclerView
     private var isGridView = true // Default to Grid
     private lateinit var prefs: android.content.SharedPreferences
@@ -80,29 +80,16 @@ class SecureFolderActivity : AppCompatActivity() {
         isGridView = prefs.getBoolean("is_grid_view", true)
 
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
-        // Add View Toggle Icon programmatically or via Menu
-        // Let's rely on Menu inflation, but we need to ensure the menu XML has the item.
-        // Or simpler: Add a button in Toolbar programmatically for now if Menu XML is not easily editable here (it is, but let's check).
-        // Actually, let's assume valid menu resource exists or we can add it.
-        // Better: Add the menu item in code to be safe if we don't want to edit menu XML.
         toolbar.inflateMenu(R.menu.menu_secure_folder)
-        
-        // Update icon based on state (since XML defaults to something, we sync it)
-        val toggleItem = toolbar.menu.findItem(R.id.action_toggle_view)
-        if (toggleItem != null) {
-             updateToggleIcon(toggleItem)
-        }
-
+        // The menu is written for grid view, so match it to the saved mode.
+        updateToggleIcon(toolbar.menu.findItem(R.id.action_toggle_view))
         toolbar.setOnMenuItemClickListener { handleMenu(it) }
-        toolbar.setNavigationOnClickListener { finish() } // Back button
 
         emptyState = findViewById(R.id.emptyState)
         setupRecyclerView()
-        
-        findViewById<FloatingActionButton>(R.id.fabAdd).setOnClickListener {
-            importLauncher.launch(arrayOf("*/*"))
-            UnlockSession.lock()
-        }
+
+        findViewById<FloatingActionButton>(R.id.fabAdd).setOnClickListener { pickFileToImport() }
+        findViewById<View>(R.id.btnImportFirst).setOnClickListener { pickFileToImport() }
 
         val repo = SecureFileRepository(this)
         val factory = SecureFolderViewModelFactory(repo)
@@ -110,10 +97,18 @@ class SecureFolderActivity : AppCompatActivity() {
 
         viewModel.files.observe(this) { files ->
             adapter.submitList(files)
-            emptyState.visibility = if (files.isEmpty()) View.VISIBLE else View.GONE
+            emptyState.isVisible = files.isEmpty()
         }
-        
+
+        val progress = findViewById<View>(R.id.progress)
+        viewModel.isBusy.observe(this) { busy -> progress.isVisible = busy }
+
         viewModel.loadFiles()
+    }
+
+    private fun pickFileToImport() {
+        importLauncher.launch(arrayOf("*/*"))
+        UnlockSession.lock()
     }
 
     override fun onResume() {

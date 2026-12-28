@@ -42,6 +42,7 @@
     <!-- Vault -->
     <string name="title_encrypted_storage">Vault</string>
     <string name="empty_vault">Your vault is empty</string>
+    <string name="empty_vault_hint">Files you import are encrypted and stay on this device.</string>
     <string name="fab_import">Import file</string>
     <string name="file_meta">Encrypted · %1$s</string>
     <string name="file_type_generic">File</string>
