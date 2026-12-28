@@ -18,8 +18,10 @@ import com.dhruvathaide.tiltlock.data.GestureRepository
 import com.dhruvathaide.tiltlock.data.OrientationTiltSource
 import com.dhruvathaide.tiltlock.data.TiltDirection
 import com.dhruvathaide.tiltlock.data.TiltSource
+import com.dhruvathaide.tiltlock.security.EnrolmentResult
 import com.dhruvathaide.tiltlock.security.MIN_GESTURE_LENGTH
 import com.dhruvathaide.tiltlock.security.UnlockSession
+import com.dhruvathaide.tiltlock.security.checkEnrolment
 
 /** Set when a gesture from the old detector has to be recorded again. */
 const val EXTRA_UPGRADE: String = "com.dhruvathaide.tiltlock.extra.UPGRADE"
@@ -38,6 +40,9 @@ class GestureSetupActivity : AppCompatActivity() {
     private var isRecording = false
     private val recordedSequence = mutableListOf<TiltDirection>()
 
+    /** The first recording, kept until a second one confirms it. */
+    private var firstRecording: List<TiltDirection>? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.blockScreenshots()
@@ -48,20 +53,75 @@ class GestureSetupActivity : AppCompatActivity() {
         btnSave = findViewById(R.id.btnSave)
         btnClear = findViewById(R.id.btnClear)
         visualizerCard = findViewById(R.id.visualizerCard)
-        val steps = getString(R.string.instruction_setup, MIN_GESTURE_LENGTH)
-        findViewById<TextView>(R.id.instructions).text =
-            if (intent.getBooleanExtra(EXTRA_UPGRADE, false)) {
-                getString(R.string.msg_gesture_upgrade) + "\n\n" + steps
-            } else {
-                steps
-            }
 
         tiltSource = OrientationTiltSource(this)
         repository = GestureRepository(this)
 
         setupListeners()
         setupSensor()
+        showStep()
         updateUIState()
+    }
+
+    /** The instructions and button for the first recording or for the one that confirms it. */
+    private fun showStep() {
+        val instructions = findViewById<TextView>(R.id.instructions)
+        if (firstRecording != null) {
+            instructions.text = getString(R.string.msg_repeat_gesture)
+            btnSave.text = getString(R.string.btn_save_gesture)
+            return
+        }
+        val steps = getString(R.string.instruction_setup, MIN_GESTURE_LENGTH)
+        instructions.text = if (intent.getBooleanExtra(EXTRA_UPGRADE, false)) {
+            getString(R.string.msg_gesture_upgrade) + "\n\n" + steps
+        } else {
+            steps
+        }
+        btnSave.text = getString(R.string.btn_next)
+    }
+
+    private fun restartEnrolment() {
+        firstRecording = null
+        recordedSequence.clear()
+        updateSequenceText()
+        showStep()
+    }
+
+    private fun submitRecording() {
+        if (isRecording) toggleRecording()
+        val current = recordedSequence.toList()
+        when (checkEnrolment(firstRecording, current)) {
+            EnrolmentResult.TOO_SHORT ->
+                showMessage(getString(R.string.msg_gesture_too_short, MIN_GESTURE_LENGTH))
+            EnrolmentResult.NEEDS_CONFIRMATION -> {
+                firstRecording = current
+                recordedSequence.clear()
+                updateSequenceText()
+                showStep()
+            }
+            EnrolmentResult.MISMATCH -> {
+                restartEnrolment()
+                showMessage(getString(R.string.msg_gesture_mismatch))
+            }
+            EnrolmentResult.CONFIRMED -> saveAndLeave(current)
+        }
+    }
+
+    private fun showMessage(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
+    private fun saveAndLeave(moves: List<TiltDirection>) {
+        repository.saveGesture(moves, GestureFormat.ORIENTATION)
+        // Haptic Success
+        val v = getSystemService(Vibrator::class.java)
+        v?.vibrate(VibrationEffect.createOneShot(300, 255))
+        // On first run nothing is underneath this screen, so finishing would close the app.
+        if (isTaskRoot) {
+            UnlockSession.unlock()
+            startActivity(Intent(this, SecureFolderActivity::class.java))
+        }
+        finish()
     }
 
     private fun setupListeners() {
@@ -69,32 +129,15 @@ class GestureSetupActivity : AppCompatActivity() {
             toggleRecording()
         }
 
-        btnSave.setOnClickListener {
-            if (recordedSequence.size < MIN_GESTURE_LENGTH) {
-                val message = getString(R.string.msg_gesture_too_short, MIN_GESTURE_LENGTH)
-                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            repository.saveGesture(recordedSequence, GestureFormat.ORIENTATION)
-            // Haptic Success
-            val v = getSystemService(Vibrator::class.java)
-            v?.vibrate(VibrationEffect.createOneShot(300, 255))
-            // On first run nothing is underneath this screen, so finishing would close the app.
-            if (isTaskRoot) {
-                UnlockSession.unlock()
-                startActivity(Intent(this, SecureFolderActivity::class.java))
-            }
-            finish()
-        }
+        btnSave.setOnClickListener { submitRecording() }
 
         btnClear.setOnClickListener {
-            recordedSequence.clear()
             // Shake visualizer
             val shake = ObjectAnimator.ofFloat(visualizerCard, "translationX", 0f, 20f, -20f, 0f)
             shake.duration = 300
             shake.start()
-            
-            updateSequenceText()
+
+            restartEnrolment()
         }
     }
 

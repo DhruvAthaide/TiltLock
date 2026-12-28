@@ -23,6 +23,14 @@ class GestureRulesTest {
     }
 
     @Test
+    fun aNewGestureIsSavedOnlyAfterItIsRepeated() {
+        assertEquals(EnrolmentResult.TOO_SHORT, checkEnrolment(null, listOf(UP)))
+        assertEquals(EnrolmentResult.NEEDS_CONFIRMATION, checkEnrolment(null, target))
+        assertEquals(EnrolmentResult.MISMATCH, checkEnrolment(target, listOf(UP, RIGHT, UP, DOWN)))
+        assertEquals(EnrolmentResult.CONFIRMED, checkEnrolment(target, target))
+    }
+
+    @Test
     fun delayStartsAtTheFifthFailureDoublesAndCaps() {
         assertEquals(0L, lockoutDelayMs(4))
         assertEquals(30_000L, lockoutDelayMs(5))
