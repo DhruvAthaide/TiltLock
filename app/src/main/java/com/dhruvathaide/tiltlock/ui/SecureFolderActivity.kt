@@ -33,7 +33,13 @@ import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.ProviderException
 
-private const val STATE_PENDING_EXPORT: String = "pending_export"
+private const val STATE_EXPORT_PATH: String = "export_path"
+private const val STATE_EXPORT_NAME: String = "export_name"
+private const val STATE_PICKED_IMPORT: String = "picked_import"
+private const val STATE_PICKED_DESTINATION: String = "picked_destination"
+
+/** The vault file chosen for export. */
+private data class ExportSource(val path: String, val name: String)
 
 class SecureFolderActivity : AppCompatActivity() {
 
@@ -46,27 +52,27 @@ class SecureFolderActivity : AppCompatActivity() {
     private var eventsJob: Job? = null
     private var openingFile: Job? = null
 
-    private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let { viewModel.importFile(it) }
-    }
+    // A picker sits above this screen, so anyone who reopens the app can finish choosing in
+    // it. What it returns is only acted on once the vault is unlocked, and it is part of the
+    // saved state because the picker may outlive this activity.
+    private var exportSource: ExportSource? = null
+    private var pickedImport: Uri? = null
+    private var pickedDestination: Uri? = null
 
-    /** The picker may outlive this activity, so the choice is part of the saved state. */
-    private var pendingExportPath: String? = null
+    private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        pickedImport = uri
+    }
 
     private val exportLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { destination ->
-        val path = pendingExportPath
-        pendingExportPath = null
-        if (destination != null) {
-            checkNotNull(path) { "No file was chosen for export to $destination" }
-            viewModel.exportFile(File(path), destination)
-        }
+        pickedDestination = destination
+        if (destination == null) exportSource = null
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        pendingExportPath = savedInstanceState?.getString(STATE_PENDING_EXPORT)
+        savedInstanceState?.let(::restorePickerState)
         window.blockScreenshots()
         setContentView(R.layout.activity_secure_folder)
 
@@ -118,7 +124,30 @@ class SecureFolderActivity : AppCompatActivity() {
         // Results and errors wait until the screen is unlocked before they are shown.
         if (enforceUnlocked()) {
             eventsJob = lifecycleScope.launch { viewModel.events.collect(::showEvent) }
+            handlePickerResults()
         }
+    }
+
+    private fun handlePickerResults() {
+        pickedImport?.let(viewModel::importFile)
+        pickedImport = null
+        val destination = pickedDestination ?: return
+        val source = checkNotNull(exportSource) { "No file was chosen for export to $destination" }
+        pickedDestination = null
+        exportSource = null
+        confirmExport(source, destination)
+    }
+
+    // Whoever unlocked may not be who chose the destination, so say what is about to happen.
+    private fun confirmExport(source: ExportSource, destination: Uri) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.dialog_export_title)
+            .setMessage(getString(R.string.dialog_export_message, source.name))
+            .setPositiveButton(R.string.action_export) { _, _ ->
+                viewModel.exportFile(File(source.path), destination)
+            }
+            .setNegativeButton(R.string.action_cancel, null)
+            .showSecurely()
     }
 
     override fun onPause() {
@@ -193,14 +222,27 @@ class SecureFolderActivity : AppCompatActivity() {
     }
 
     private fun exportTo(file: SecureFile) {
-        pendingExportPath = file.file.path
+        exportSource = ExportSource(file.file.path, file.name)
         exportLauncher.launch(file.name)
         UnlockSession.lock()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(STATE_PENDING_EXPORT, pendingExportPath)
+        exportSource?.let {
+            outState.putString(STATE_EXPORT_PATH, it.path)
+            outState.putString(STATE_EXPORT_NAME, it.name)
+        }
+        outState.putString(STATE_PICKED_IMPORT, pickedImport?.toString())
+        outState.putString(STATE_PICKED_DESTINATION, pickedDestination?.toString())
+    }
+
+    private fun restorePickerState(state: Bundle) {
+        val path = state.getString(STATE_EXPORT_PATH)
+        val name = state.getString(STATE_EXPORT_NAME)
+        exportSource = if (path != null && name != null) ExportSource(path, name) else null
+        pickedImport = state.getString(STATE_PICKED_IMPORT)?.let(Uri::parse)
+        pickedDestination = state.getString(STATE_PICKED_DESTINATION)?.let(Uri::parse)
     }
 
     private fun confirmDelete(file: SecureFile) {

@@ -49,6 +49,8 @@
     <string name="dialog_delete_message">Delete “%1$s” from the vault? This cannot be undone.</string>
     <string name="action_delete">Delete</string>
     <string name="action_export">Export</string>
+    <string name="dialog_export_title">Export file?</string>
+    <string name="dialog_export_message">“%1$s” will be saved unencrypted to the location you chose.</string>
     <string name="dialog_original_title">Delete the original?</string>
     <string name="dialog_original_message">“%1$s” is now in your vault, but the original is still outside it.</string>
     <string name="action_delete_original">Delete original</string>
