@@ -8,7 +8,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.Toolbar
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.dhruvathaide.tiltlock.R
@@ -36,23 +39,43 @@ class BreakInLogActivity : AppCompatActivity() {
 
         repository = AccessLogRepository(this)
 
-        val toolbar = findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
-        setSupportActionBar(toolbar)
+        val toolbar = findViewById<Toolbar>(R.id.toolbar)
         toolbar.setNavigationOnClickListener { finish() }
-
-        val recyclerView = findViewById<RecyclerView>(R.id.recyclerViewLogs)
-        val emptyState = findViewById<TextView>(R.id.emptyLogState)
-
-        val logs = repository.getLogs()
-        if (logs.isEmpty()) {
-            emptyState.visibility = View.VISIBLE
-            recyclerView.visibility = View.GONE
-        } else {
-            emptyState.visibility = View.GONE
-            recyclerView.visibility = View.VISIBLE
-            recyclerView.layoutManager = LinearLayoutManager(this)
-            recyclerView.adapter = LogAdapter(toLogRows(logs, ZoneId.systemDefault()))
+        toolbar.inflateMenu(R.menu.menu_access_log)
+        toolbar.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.action_clear_log -> {
+                    confirmClear()
+                    true
+                }
+                else -> false
+            }
         }
+
+        showLogs()
+    }
+
+    private fun showLogs() {
+        val rows = toLogRows(repository.getLogs(), ZoneId.systemDefault())
+        val recyclerView = findViewById<RecyclerView>(R.id.recyclerViewLogs)
+        recyclerView.layoutManager = LinearLayoutManager(this)
+        recyclerView.adapter = LogAdapter(rows)
+        recyclerView.isVisible = rows.isNotEmpty()
+        findViewById<View>(R.id.emptyLogState).isVisible = rows.isEmpty()
+        findViewById<Toolbar>(R.id.toolbar).menu.findItem(R.id.action_clear_log).isVisible =
+            rows.isNotEmpty()
+    }
+
+    private fun confirmClear() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.dialog_clear_log_title)
+            .setMessage(R.string.dialog_clear_log_message)
+            .setPositiveButton(R.string.action_clear_log) { _, _ ->
+                repository.clear()
+                showLogs()
+            }
+            .setNegativeButton(R.string.action_cancel, null)
+            .showSecurely()
     }
 
     override fun onResume() {

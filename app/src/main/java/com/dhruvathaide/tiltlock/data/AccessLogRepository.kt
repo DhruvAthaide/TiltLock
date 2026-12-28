@@ -38,6 +38,11 @@ class AccessLogRepository(context: Context) {
         return unseen
     }
 
+    /** Removes every entry, including a damaged log that was set aside. */
+    fun clear() {
+        prefs.edit().clear().apply()
+    }
+
     /**
      * Newest first. A damaged log is set aside and reported as empty: it is written while
      * unlocking, which must not fail because of it.

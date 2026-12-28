@@ -103,6 +103,9 @@
     <string name="empty_log">No unlock attempts yet</string>
     <string name="log_granted">Unlocked</string>
     <string name="log_denied">Wrong gesture</string>
+    <string name="action_clear_log">Clear log</string>
+    <string name="dialog_clear_log_title">Clear the access log?</string>
+    <string name="dialog_clear_log_message">Every unlock and failed attempt recorded so far is removed. This cannot be undone.</string>
     <string name="day_today">Today</string>
     <string name="day_yesterday">Yesterday</string>
     <plurals name="msg_failed_attempts">
