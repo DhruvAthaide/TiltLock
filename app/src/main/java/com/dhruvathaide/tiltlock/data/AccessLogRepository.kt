@@ -13,6 +13,7 @@ private const val KEY_LOGS: String = "logs"
 
 /** Where an unreadable log is kept, so that evidence in it is not lost. */
 private const val KEY_DAMAGED_LOGS: String = "damaged_logs"
+private const val KEY_UNSEEN_FAILURES: String = "unseen_failures"
 
 class AccessLogRepository(context: Context) {
 
@@ -24,6 +25,17 @@ class AccessLogRepository(context: Context) {
     fun logEvent(type: LogType) {
         val entry = LogEntry(type, System.currentTimeMillis())
         saveLogs(appendLogEntry(getLogs(), entry))
+        if (type == LogType.FAILURE) {
+            val unseen = prefs.getInt(KEY_UNSEEN_FAILURES, 0) + 1
+            prefs.edit().putInt(KEY_UNSEEN_FAILURES, unseen).apply()
+        }
+    }
+
+    /** How many attempts have failed since this was last asked, and starts counting again. */
+    fun takeUnseenFailures(): Int {
+        val unseen = prefs.getInt(KEY_UNSEEN_FAILURES, 0)
+        prefs.edit().remove(KEY_UNSEEN_FAILURES).apply()
+        return unseen
     }
 
     /**

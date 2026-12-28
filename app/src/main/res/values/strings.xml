@@ -103,4 +103,9 @@
     <string name="empty_log">No unlock attempts yet</string>
     <string name="log_granted">Unlocked</string>
     <string name="log_denied">Wrong gesture</string>
+    <plurals name="msg_failed_attempts">
+        <item quantity="one">%1$d failed attempt since your last visit</item>
+        <item quantity="other">%1$d failed attempts since your last visit</item>
+    </plurals>
+    <string name="action_view">View</string>
 </resources>

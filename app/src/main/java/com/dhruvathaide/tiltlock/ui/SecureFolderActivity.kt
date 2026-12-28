@@ -14,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
@@ -22,10 +23,12 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.dhruvathaide.tiltlock.R
+import com.dhruvathaide.tiltlock.data.AccessLogRepository
 import com.dhruvathaide.tiltlock.data.SecureFile
 import com.dhruvathaide.tiltlock.data.SecureFileRepository
 import com.dhruvathaide.tiltlock.security.UnlockSession
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.io.File
@@ -37,6 +40,7 @@ private const val STATE_EXPORT_PATH: String = "export_path"
 private const val STATE_EXPORT_NAME: String = "export_name"
 private const val STATE_PICKED_IMPORT: String = "picked_import"
 private const val STATE_PICKED_DESTINATION: String = "picked_destination"
+private const val FAILED_ATTEMPTS_MS: Int = 10_000
 
 /** The vault file chosen for export. */
 private data class ExportSource(val path: String, val name: String)
@@ -120,7 +124,24 @@ class SecureFolderActivity : AppCompatActivity() {
         if (enforceUnlocked()) {
             eventsJob = lifecycleScope.launch { viewModel.events.collect(::showEvent) }
             handlePickerResults()
+            reportFailedAttempts()
         }
+    }
+
+    private fun reportFailedAttempts() {
+        val failures = AccessLogRepository(this).takeUnseenFailures()
+        if (failures == 0) return
+        val fab = findViewById<View>(R.id.fabAdd)
+        val text = resources.getQuantityString(R.plurals.msg_failed_attempts, failures, failures)
+        Snackbar.make(fab, text, FAILED_ATTEMPTS_MS)
+            .setAnchorView(fab)
+            .setBackgroundTint(ContextCompat.getColor(this, R.color.surface_elevated))
+            .setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            .setActionTextColor(ContextCompat.getColor(this, R.color.neon_cyan))
+            .setAction(R.string.action_view) {
+                startActivity(Intent(this, BreakInLogActivity::class.java))
+            }
+            .show()
     }
 
     private fun handlePickerResults() {
