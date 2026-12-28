@@ -75,6 +75,7 @@ class SecureFolderActivity : AppCompatActivity() {
     private var pickedDestination: Uri? = null
     private var exportDialog: AlertDialog? = null
     private var namesDialog: AlertDialog? = null
+    private var fileDialogs: List<AlertDialog> = emptyList()
 
     private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         pickedImport = uri
@@ -214,9 +215,7 @@ class SecureFolderActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        // Dismissing does not count as cancelling, so a pending choice survives recreation.
-        exportDialog?.dismiss()
-        namesDialog?.dismiss()
+        dismissDialogs()
         thumbnailScope.cancel()
         super.onDestroy()
     }
@@ -232,6 +231,14 @@ class SecureFolderActivity : AppCompatActivity() {
         thumbnailScope.coroutineContext.cancelChildren()
         thumbnailsCancelled = true
         super.onStop()
+        // Dialogs are windows of their own, which hiding the content does not cover.
+        if (!UnlockSession.isUnlocked) dismissDialogs()
+    }
+
+    // Dismissing does not count as cancelling, so a pending export is asked about again.
+    private fun dismissDialogs() {
+        (fileDialogs + listOfNotNull(exportDialog, namesDialog)).forEach(AlertDialog::dismiss)
+        fileDialogs = emptyList()
     }
 
     private fun showEvent(event: VaultEvent) {
@@ -243,7 +250,7 @@ class SecureFolderActivity : AppCompatActivity() {
     }
 
     private fun offerToDeleteOriginal(offer: VaultEvent.OfferDeleteOriginal) {
-        MaterialAlertDialogBuilder(this)
+        fileDialogs += MaterialAlertDialogBuilder(this)
             .setTitle(R.string.dialog_original_title)
             .setMessage(getString(R.string.dialog_original_message, offer.name))
             .setPositiveButton(R.string.action_delete_original) { _, _ ->
@@ -324,7 +331,7 @@ class SecureFolderActivity : AppCompatActivity() {
     }
 
     private fun confirmDelete(file: SecureFile) {
-        MaterialAlertDialogBuilder(this)
+        fileDialogs += MaterialAlertDialogBuilder(this)
             .setTitle(R.string.dialog_delete_title)
             .setMessage(getString(R.string.dialog_delete_message, file.name))
             .setPositiveButton(R.string.action_delete) { _, _ ->
