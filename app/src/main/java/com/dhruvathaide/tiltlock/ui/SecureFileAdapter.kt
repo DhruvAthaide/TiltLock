@@ -7,6 +7,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.dhruvathaide.tiltlock.R
 import com.dhruvathaide.tiltlock.data.SecureFile
@@ -14,24 +16,27 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
+/** A file is the same row for as long as it is stored in the same place. */
+private object SameFile : DiffUtil.ItemCallback<SecureFile>() {
+    override fun areItemsTheSame(oldItem: SecureFile, newItem: SecureFile): Boolean =
+        oldItem.file == newItem.file
+
+    override fun areContentsTheSame(oldItem: SecureFile, newItem: SecureFile): Boolean =
+        oldItem == newItem
+}
+
 class SecureFileAdapter(
     private val scope: CoroutineScope,
     private val loadThumbnail: suspend (SecureFile, Int) -> Bitmap?,
     private val onItemClick: (SecureFile) -> Unit,
     private val onMoreClick: (SecureFile, View) -> Unit
-) : RecyclerView.Adapter<SecureFileAdapter.FileViewHolder>() {
+) : ListAdapter<SecureFile, SecureFileAdapter.FileViewHolder>(SameFile) {
 
-    private var files: List<SecureFile> = emptyList()
     private var isGridView: Boolean = true
-
-    fun submitList(newFiles: List<SecureFile>) {
-        files = newFiles
-        notifyDataSetChanged()
-    }
 
     /** Rebinds every row, for when loading was cancelled while the screen was away. */
     fun reloadThumbnails() {
-        notifyItemRangeChanged(0, files.size, Unit)
+        notifyItemRangeChanged(0, itemCount, Unit)
     }
 
     fun setGridView(isGrid: Boolean) {
@@ -49,10 +54,8 @@ class SecureFileAdapter(
         FileViewHolder(LayoutInflater.from(parent.context).inflate(viewType, parent, false))
 
     override fun onBindViewHolder(holder: FileViewHolder, position: Int) {
-        holder.bind(files[position])
+        holder.bind(getItem(position))
     }
-
-    override fun getItemCount() = files.size
 
     override fun onViewRecycled(holder: FileViewHolder) {
         holder.release()
