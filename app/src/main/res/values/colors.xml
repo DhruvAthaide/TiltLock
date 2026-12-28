@@ -8,6 +8,7 @@
     <color name="background_dark">#0D0D0D</color>
     <color name="surface_dark">#1A1A1A</color>
     <color name="surface_elevated">#242424</color>
+    <color name="iris_resting">#242438</color>
     
     <!-- Accent Colors -->
     <color name="neon_cyan">#00F2FF</color>

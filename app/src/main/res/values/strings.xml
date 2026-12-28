@@ -3,8 +3,14 @@
 
     <!-- Lock screen -->
     <string name="title_secure_vault">Your vault</string>
-    <string name="msg_authenticate">Tilt to unlock</string>
+    <string name="msg_authenticate">Hold still, then tilt</string>
     <string name="status_locked">Locked</string>
+    <string name="status_wrong_gesture">Wrong gesture</string>
+    <string name="status_unlocked">Unlocked</string>
+    <plurals name="desc_moves_entered">
+        <item quantity="one">%1$d move entered</item>
+        <item quantity="other">%1$d moves entered</item>
+    </plurals>
     <string name="msg_no_sensor">The motion sensor isn’t available. Use fingerprint or PIN.</string>
     <string name="msg_no_sensor_setup">This device has no motion sensor that can read tilts, so a gesture can’t be recorded.</string>
     <string name="msg_gesture_unreadable">Your saved gesture can’t be read. Use fingerprint or PIN.</string>

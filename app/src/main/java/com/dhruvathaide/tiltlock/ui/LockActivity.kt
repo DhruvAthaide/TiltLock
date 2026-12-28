@@ -11,8 +11,10 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.addCallback
+import androidx.annotation.ColorRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.ViewModelProvider
 import com.dhruvathaide.tiltlock.R
 import com.dhruvathaide.tiltlock.data.AccessLogRepository
@@ -27,13 +29,18 @@ import com.dhruvathaide.tiltlock.security.UnlockSession
 import com.dhruvathaide.tiltlock.utils.HapticManager
 import com.dhruvathaide.tiltlock.utils.SoundManager
 
+private const val PROGRESS_DOT: String = "●"
+private const val STATUS_FILL_ALPHA: Int = 0x26
+
 class LockActivity : AppCompatActivity() {
 
     private lateinit var viewModel: LockViewModel
     private var tiltSource: TiltSource? = null
     private lateinit var vaultCard: View
     private lateinit var iris: ImageView
-    private lateinit var debugText: TextView
+    private lateinit var statusHeader: TextView
+    private lateinit var progressDots: TextView
+    private lateinit var promptText: TextView
     private lateinit var btnDeviceUnlock: Button
 
     private lateinit var soundManager: SoundManager
@@ -47,11 +54,12 @@ class LockActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         window.blockScreenshots()
         setContentView(R.layout.activity_lock)
-        
-        // ... (views)
+
         vaultCard = findViewById(R.id.vaultCard)
         iris = findViewById(R.id.iris)
-        debugText = findViewById(R.id.debugText)
+        statusHeader = findViewById(R.id.statusHeader)
+        progressDots = findViewById(R.id.progressDots)
+        promptText = findViewById(R.id.promptText)
         btnDeviceUnlock = findViewById(R.id.btnDeviceUnlock)
 
         // Setup Dependencies
@@ -83,13 +91,9 @@ class LockActivity : AppCompatActivity() {
         btnDeviceUnlock.setOnClickListener { prompt.authenticate(deviceUnlockPromptInfo()) }
     }
 
-    // ... (observers and parallax)
-
     private fun unlockSuccess() {
-        val neonCyan = ContextCompat.getColor(this, R.color.neon_cyan)
-        iris.setColorFilter(neonCyan) 
-        iris.backgroundTintList = ColorStateList.valueOf(neonCyan)
-        
+        paintIris(R.color.neon_cyan, R.color.iris_resting)
+
         if (settings.soundEnabled) soundManager.play(SoundManager.SOUND_ACCESS_GRANTED)
         if (settings.hapticsEnabled) hapticManager.playSuccess()
 
@@ -122,9 +126,7 @@ class LockActivity : AppCompatActivity() {
 
     private fun unlockError() {
         // Red Pulse
-        val errorRed = ContextCompat.getColor(this, R.color.error_red)
-        iris.backgroundTintList = ColorStateList.valueOf(errorRed)
-        iris.setColorFilter(errorRed)
+        paintIris(R.color.error_red, R.color.white)
 
         // Sound/Haptic
         if (settings.soundEnabled) soundManager.play(SoundManager.SOUND_ACCESS_DENIED)
@@ -140,7 +142,7 @@ class LockActivity : AppCompatActivity() {
             // Glitch RGB Split Simulation
             iris.postDelayed({ iris.setColorFilter(Color.CYAN) }, 100)
             iris.postDelayed({ iris.setColorFilter(Color.MAGENTA) }, 200)
-            iris.postDelayed({ iris.setColorFilter(errorRed) }, 300)
+            iris.postDelayed({ iris.setColorFilter(Color.WHITE) }, 300)
         }
 
         // Reset after animation
@@ -163,11 +165,11 @@ class LockActivity : AppCompatActivity() {
 
         // Observe Lock State
         viewModel.lockState.observe(this) { state ->
+            renderStatus(state)
             when (state) {
                 LockState.LOCKED -> resetIris()
                 LockState.SUCCESS -> unlockSuccess()
                 LockState.ERROR -> unlockError()
-                else -> {}
             }
         }
 
@@ -176,37 +178,44 @@ class LockActivity : AppCompatActivity() {
             if (sequence.isNotEmpty()) {
                 pulseIris()
             }
+            renderProgress(sequence.size)
             renderPrompt()
         }
 
         viewModel.lockoutSeconds.observe(this) { renderPrompt() }
     }
 
+    private fun renderStatus(state: LockState) {
+        val (textId, colorId) = when (state) {
+            LockState.LOCKED -> R.string.status_locked to R.color.error_red
+            LockState.ERROR -> R.string.status_wrong_gesture to R.color.error_red
+            LockState.SUCCESS -> R.string.status_unlocked to R.color.success_green
+        }
+        val color = ContextCompat.getColor(this, colorId)
+        statusHeader.setText(textId)
+        statusHeader.setTextColor(color)
+        statusHeader.setBackgroundColor(ColorUtils.setAlphaComponent(color, STATUS_FILL_ALPHA))
+    }
+
+    /** One dot per move entered. The stored gesture's length is never shown. */
+    private fun renderProgress(moveCount: Int) {
+        progressDots.text = PROGRESS_DOT.repeat(moveCount)
+        progressDots.contentDescription =
+            resources.getQuantityString(R.plurals.desc_moves_entered, moveCount, moveCount)
+    }
+
     private fun renderPrompt() {
         val lockoutSeconds = viewModel.lockoutSeconds.value ?: 0L
         val moves = viewModel.currentInput.value.orEmpty()
-        when {
+        promptText.text = when {
             lockoutSeconds > 0L -> {
                 val wait = DateUtils.formatElapsedTime(lockoutSeconds)
-                debugText.text = getString(R.string.msg_locked_out, wait)
-                debugText.alpha = 1.0f
+                getString(R.string.msg_locked_out, wait)
             }
-            viewModel.gestureFormat == null -> {
-                debugText.text = getString(R.string.msg_gesture_unreadable)
-                debugText.alpha = 1.0f
-            }
-            tiltSource?.isAvailable == false -> {
-                debugText.text = getString(R.string.msg_no_sensor)
-                debugText.alpha = 1.0f
-            }
-            settings.showPattern && moves.isNotEmpty() -> {
-                debugText.text = describeMoves(moves)
-                debugText.alpha = 1.0f
-            }
-            else -> {
-                debugText.text = getString(R.string.msg_authenticate)
-                debugText.alpha = 0.7f
-            }
+            viewModel.gestureFormat == null -> getString(R.string.msg_gesture_unreadable)
+            tiltSource?.isAvailable == false -> getString(R.string.msg_no_sensor)
+            settings.showPattern && moves.isNotEmpty() -> describeMoves(moves)
+            else -> getString(R.string.msg_authenticate)
         }
     }
 
@@ -223,22 +232,23 @@ class LockActivity : AppCompatActivity() {
                 iris.animate().scaleX(1.0f).scaleY(1.0f).setDuration(100).start()
             }
             .start()
-        
-        val neonCyan = ContextCompat.getColor(this, R.color.neon_cyan)
-        iris.backgroundTintList = ColorStateList.valueOf(neonCyan)
-        
+
         // Feedback
         if (settings.soundEnabled) soundManager.play(SoundManager.SOUND_SCAN)
         if (settings.hapticsEnabled) hapticManager.playTick()
     }
 
     private fun resetIris() {
-        iris.backgroundTintList = ColorStateList.valueOf(Color.GRAY) // Dim state
+        paintIris(R.color.iris_resting, R.color.neon_cyan)
         iris.clearAnimation()
         iris.alpha = 1f
         iris.scaleX = 1f
         iris.scaleY = 1f
-        iris.setColorFilter(Color.parseColor("#40FFFFFF")) // Reset tint
+    }
+
+    private fun paintIris(@ColorRes fill: Int, @ColorRes icon: Int) {
+        iris.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, fill))
+        iris.setColorFilter(ContextCompat.getColor(this, icon))
     }
 
     override fun onResume() {
