@@ -9,7 +9,8 @@
 
     <!-- Gesture setup -->
     <string name="title_calibration">Set your gesture</string>
-    <string name="instruction_setup">1. Tap Start recording\n2. Tilt your phone in your pattern\n3. Tap Save gesture</string>
+    <string name="instruction_setup">1. Tap Start recording\n2. Tilt your phone in at least %1$d moves\n3. Tap Save gesture</string>
+    <string name="msg_gesture_too_short">Use at least %1$d moves</string>
     <string name="btn_record_start">Start recording</string>
     <string name="btn_record_stop">Stop</string>
     <string name="btn_save_gesture">Save gesture</string>

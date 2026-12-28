@@ -30,7 +30,7 @@
         android:layout_marginTop="24dp"
         android:layout_marginHorizontal="32dp"
         android:fontFamily="monospace"
-        android:text="@string/instruction_setup"
+        tools:text="@string/instruction_setup"
         android:textColor="#80FFFFFF"
         android:textSize="12sp"
         android:lineSpacingExtra="6dp"

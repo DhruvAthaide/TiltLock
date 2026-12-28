@@ -7,6 +7,7 @@ import android.os.Vibrator
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import androidx.core.content.ContextCompat
@@ -14,6 +15,7 @@ import com.dhruvathaide.tiltlock.R
 import com.dhruvathaide.tiltlock.data.GestureRepository
 import com.dhruvathaide.tiltlock.data.TiltDirection
 import com.dhruvathaide.tiltlock.data.TiltSensorManager
+import com.dhruvathaide.tiltlock.security.MIN_GESTURE_LENGTH
 
 class GestureSetupActivity : AppCompatActivity() {
 
@@ -38,6 +40,8 @@ class GestureSetupActivity : AppCompatActivity() {
         btnSave = findViewById(R.id.btnSave)
         btnClear = findViewById(R.id.btnClear)
         visualizerCard = findViewById(R.id.visualizerCard)
+        findViewById<TextView>(R.id.instructions).text =
+            getString(R.string.instruction_setup, MIN_GESTURE_LENGTH)
 
         sensorManager = TiltSensorManager(this)
         repository = GestureRepository(this)
@@ -53,13 +57,16 @@ class GestureSetupActivity : AppCompatActivity() {
         }
 
         btnSave.setOnClickListener {
-            if (recordedSequence.isNotEmpty()) {
-                repository.saveGesture(recordedSequence)
-                // Haptic Success
-                val v = getSystemService(Vibrator::class.java)
-                v?.vibrate(VibrationEffect.createOneShot(300, 255))
-                finish() 
+            if (recordedSequence.size < MIN_GESTURE_LENGTH) {
+                val message = getString(R.string.msg_gesture_too_short, MIN_GESTURE_LENGTH)
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
             }
+            repository.saveGesture(recordedSequence)
+            // Haptic Success
+            val v = getSystemService(Vibrator::class.java)
+            v?.vibrate(VibrationEffect.createOneShot(300, 255))
+            finish()
         }
 
         btnClear.setOnClickListener {
