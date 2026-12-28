@@ -300,6 +300,11 @@ class LockActivity : AppCompatActivity() {
         tiltSource?.start()
         viewModel.reset() // Always relock on resume
         viewModel.reloadGesture()
+        // The gesture could not be read when this screen was made, so no sensor was set up.
+        if (tiltSource == null && viewModel.gestureFormat != null) {
+            recreate()
+            return
+        }
         btnDeviceUnlock.visibility = if (canUseDeviceUnlock()) View.VISIBLE else View.GONE
     }
 
