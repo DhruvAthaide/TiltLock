@@ -7,6 +7,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import androidx.core.content.ContextCompat
@@ -40,10 +41,7 @@ class GestureSetupActivity : AppCompatActivity() {
     private lateinit var visualizerCard: CardView
     
     private var isRecording = false
-    private val recordedSequence = mutableListOf<TiltDirection>()
-
-    /** The first recording, kept until a second one confirms it. */
-    private var firstRecording: List<TiltDirection>? = null
+    private val enrolment: GestureSetupViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,6 +62,7 @@ class GestureSetupActivity : AppCompatActivity() {
         setupListeners()
         setupSensor()
         showStep()
+        if (enrolment.recording.isNotEmpty()) updateSequenceText()
     }
 
     /** The instructions and button for the first recording or for the one that confirms it. */
@@ -77,7 +76,7 @@ class GestureSetupActivity : AppCompatActivity() {
             }
             return
         }
-        if (firstRecording != null) {
+        if (enrolment.firstRecording != null) {
             instructions.text = getString(R.string.msg_repeat_gesture)
             btnSave.text = getString(R.string.btn_save_gesture)
             return
@@ -92,21 +91,21 @@ class GestureSetupActivity : AppCompatActivity() {
     }
 
     private fun restartEnrolment() {
-        firstRecording = null
-        recordedSequence.clear()
+        enrolment.firstRecording = null
+        enrolment.recording = emptyList()
         updateSequenceText()
         showStep()
     }
 
     private fun submitRecording() {
         if (isRecording) toggleRecording()
-        val current = recordedSequence.toList()
-        when (checkEnrolment(firstRecording, current)) {
+        val current = enrolment.recording
+        when (checkEnrolment(enrolment.firstRecording, current)) {
             EnrolmentResult.TOO_SHORT ->
                 showMessage(getString(R.string.msg_gesture_too_short, MIN_GESTURE_LENGTH))
             EnrolmentResult.NEEDS_CONFIRMATION -> {
-                firstRecording = current
-                recordedSequence.clear()
+                enrolment.firstRecording = current
+                enrolment.recording = emptyList()
                 updateSequenceText()
                 showStep()
             }
@@ -155,7 +154,7 @@ class GestureSetupActivity : AppCompatActivity() {
         if (isRecording) {
             btnRecord.text = getString(R.string.btn_record_stop)
             btnRecord.setTextColor(ContextCompat.getColor(this, R.color.error_red))
-            recordedSequence.clear()
+            enrolment.recording = emptyList()
             updateSequenceText()
             tiltSource.start()
             
@@ -172,7 +171,7 @@ class GestureSetupActivity : AppCompatActivity() {
     private fun setupSensor() {
         tiltSource.tiltEvent.observe(this) { direction ->
             if (isRecording) {
-                recordedSequence.add(direction)
+                enrolment.recording = enrolment.recording + direction
                 updateSequenceText()
                 if (settings.hapticsEnabled) hapticManager.playHeavyClick()
                 animateTilt(direction)
@@ -203,11 +202,11 @@ class GestureSetupActivity : AppCompatActivity() {
     }
 
     private fun updateSequenceText() {
-        if (recordedSequence.isEmpty()) {
+        if (enrolment.recording.isEmpty()) {
             tvSequence.text = getString(R.string.msg_waiting)
             tvSequence.alpha = 0.5f
         } else {
-            tvSequence.text = describeMoves(recordedSequence)
+            tvSequence.text = describeMoves(enrolment.recording)
             tvSequence.alpha = 1f
         }
     }
