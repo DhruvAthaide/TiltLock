@@ -80,7 +80,7 @@ class LockActivity : AppCompatActivity() {
             // Back on a gate must not reveal the protected screen underneath.
             onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
         } else {
-            // Opened afresh, so no copy from an earlier session is still needed. A gate is
+            // Opened from the app icon, so no copy made earlier is still needed. A gate is
             // left out because the vault under it may still be writing one.
             removeViewingCopies()
         }
@@ -129,8 +129,10 @@ class LockActivity : AppCompatActivity() {
     }
 
     private fun openVault() {
+        // Tapping the app icon puts a lock screen above a vault that is already open. Return
+        // to that one rather than replace it, or what it was waiting to do is lost.
         val vault = Intent(this, SecureFolderActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         // A gesture from the old detector is recorded again, with the vault underneath so
         // that backing out of setup still works.
         val needsNewGesture = viewModel.gestureFormat != GestureFormat.ORIENTATION &&
