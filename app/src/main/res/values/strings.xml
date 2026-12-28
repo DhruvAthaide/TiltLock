@@ -24,6 +24,7 @@
     <string name="instruction_setup">1. Tap Start recording\n2. Tilt your phone in at least %1$d moves\n3. Tap Next, then do it again to confirm</string>
     <string name="msg_repeat_gesture">Do the same gesture again to confirm it.\nTap Start recording, tilt, then tap Save gesture.</string>
     <string name="msg_gesture_mismatch">The two gestures did not match. Record it again.</string>
+    <string name="msg_gesture_save_failed">Could not save the gesture. Record it again.</string>
     <string name="btn_next">Next</string>
     <string name="msg_gesture_too_short">Use at least %1$d moves</string>
     <string name="btn_record_start">Start recording</string>

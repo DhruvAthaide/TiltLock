@@ -3,6 +3,7 @@ package com.dhruvathaide.tiltlock.ui
 import android.animation.ObjectAnimator
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
@@ -23,9 +24,12 @@ import com.dhruvathaide.tiltlock.security.MIN_GESTURE_LENGTH
 import com.dhruvathaide.tiltlock.security.UnlockSession
 import com.dhruvathaide.tiltlock.security.checkEnrolment
 import com.dhruvathaide.tiltlock.utils.HapticManager
+import java.io.IOException
 
 /** Set when a gesture from the old detector has to be recorded again. */
 const val EXTRA_UPGRADE: String = "com.dhruvathaide.tiltlock.extra.UPGRADE"
+
+private const val LOG_TAG: String = "GestureSetup"
 
 class GestureSetupActivity : AppCompatActivity() {
 
@@ -122,7 +126,14 @@ class GestureSetupActivity : AppCompatActivity() {
     }
 
     private fun saveAndLeave(moves: List<TiltDirection>) {
-        repository.saveGesture(moves, GestureFormat.ORIENTATION)
+        try {
+            repository.saveGesture(moves, GestureFormat.ORIENTATION)
+        } catch (e: IOException) {
+            Log.e(LOG_TAG, "Cannot save the gesture", e)
+            restartEnrolment()
+            showMessage(getString(R.string.msg_gesture_save_failed))
+            return
+        }
         if (settings.hapticsEnabled) hapticManager.playSuccess()
         // On first run nothing is underneath this screen, so finishing would close the app.
         if (isTaskRoot) {

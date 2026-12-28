@@ -20,6 +20,7 @@ import com.dhruvathaide.tiltlock.security.remainingLockoutMs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 /** A partly entered gesture is dropped after this long without a move. */
 private const val INPUT_IDLE_MS: Long = 5_000L
@@ -121,6 +122,9 @@ class LockViewModel(
             repository.read()
         } catch (e: IllegalArgumentException) {
             Log.e(LOG_TAG, "Cannot read the stored gesture", e)
+            null
+        } catch (e: IOException) {
+            Log.e(LOG_TAG, "Cannot decrypt the stored gesture", e)
             null
         }
     }
