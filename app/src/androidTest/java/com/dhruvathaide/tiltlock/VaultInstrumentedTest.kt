@@ -1,6 +1,7 @@
 package com.dhruvathaide.tiltlock
 
 import android.content.Context
+import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.media.ExifInterface
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -58,19 +59,24 @@ private class DiscardingStream : OutputStream() {
     override fun write(bytes: ByteArray, offset: Int, length: Int) = Unit
 }
 
-/** Runs against the real Android Keystore and app storage. Use a disposable emulator. */
+/** Gives the repository folders of its own, so that a test run never touches a real vault. */
+private class SandboxContext(base: Context, private val root: File) : ContextWrapper(base) {
+    override fun getFilesDir(): File = File(root, "files").apply { mkdirs() }
+    override fun getCacheDir(): File = File(root, "cache").apply { mkdirs() }
+}
+
+/** Runs against the real Android Keystore, with files in a scratch folder. */
 @RunWith(AndroidJUnit4::class)
 class VaultInstrumentedTest {
 
-    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val appContext: Context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val scratch = File(appContext.cacheDir, "vault-test")
+    private val context: Context = SandboxContext(appContext, scratch)
     private val crypto = CryptoManager()
-    private val scratch = File(context.cacheDir, "vault-test")
-    private val created: MutableList<File> = mutableListOf()
 
     @After
     fun removeTestFiles() {
         scratch.deleteRecursively()
-        created.forEach { it.delete() }
     }
 
     private fun scratchFile(name: String): File {
@@ -139,13 +145,11 @@ class VaultInstrumentedTest {
         val moved = File(vaultDir(context.filesDir), storageName)
         val metadata = File(context.filesDir, "metadata.json")
         metadata.writeText("""{"$storageName":"note.txt"}""")
-        created += listOf(legacy, moved, metadata)
         val repository = SecureFileRepository(context)
 
         repository.prepareVault()
         val stored = repository.getFiles().single { it.file.name == storageName }
         val copy = repository.decryptForViewing(stored)
-        created += copy
 
         assertEquals("note.txt", stored.name)
         assertEquals(moved, stored.file)
@@ -156,7 +160,6 @@ class VaultInstrumentedTest {
     fun aDamagedNameListIsSetAsideAndKept() {
         val metadata = File(context.filesDir, "metadata.json")
         metadata.writeText("{\"cut off")
-        created += metadata
         val repository = SecureFileRepository(context)
         repository.prepareVault()
         assertThrows(IOException::class.java) { repository.getFiles() }
@@ -166,7 +169,6 @@ class VaultInstrumentedTest {
 
         val kept = context.filesDir.listFiles().orEmpty()
             .single { it.name.startsWith("metadata.json.damaged-") }
-        created += kept
         assertEquals("{\"cut off", kept.readText())
     }
 
