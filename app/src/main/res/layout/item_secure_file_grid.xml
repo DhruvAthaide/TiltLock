@@ -6,7 +6,7 @@
     android:layout_margin="6dp"
     app:cardBackgroundColor="#1A1A2E"
     app:cardCornerRadius="16dp"
-    app:cardElevation="8dp"
+    app:cardElevation="0dp"
     app:strokeColor="#3000F2FF"
     app:strokeWidth="1dp">
 
@@ -14,7 +14,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="24dp"
+        android:paddingBottom="16dp"
         android:gravity="center">
 
         <!-- Icon with Glow -->
@@ -64,17 +66,18 @@
             android:fontFamily="monospace"
             android:gravity="center"/>
 
-        <!-- Export and delete -->
-        <ImageView
-            android:id="@+id/ivMore"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:contentDescription="@string/desc_file_options"
-            android:src="@drawable/ic_more_vert"
-            android:padding="14dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            app:tint="@color/text_tertiary"/>
-
     </LinearLayout>
+
+    <!-- Export and delete, in the corner of the card -->
+    <ImageView
+        android:id="@+id/ivMore"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="top|end"
+        android:contentDescription="@string/desc_file_options"
+        android:src="@drawable/ic_more_vert"
+        android:padding="14dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        app:tint="@color/text_tertiary"/>
 
 </com.google.android.material.card.MaterialCardView>
