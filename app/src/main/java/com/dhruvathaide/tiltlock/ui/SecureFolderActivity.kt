@@ -187,6 +187,8 @@ class SecureFolderActivity : AppCompatActivity() {
                 true
             }
             R.id.action_change_gesture -> {
+                // Ask again, so an unlocked phone handed to someone else cannot be re-keyed.
+                UnlockSession.lock()
                 startActivity(Intent(this, GestureSetupActivity::class.java))
                 true
             }

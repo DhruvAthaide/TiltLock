@@ -152,6 +152,12 @@ class GestureSetupActivity : AppCompatActivity() {
         vibrator?.vibrate(VibrationEffect.createOneShot(40, 150))
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Replacing an existing gesture needs an unlock. The first setup has nothing to protect.
+        if (repository.hasGesture()) enforceUnlocked()
+    }
+
     override fun onPause() {
         super.onPause()
         sensorManager.stop()
