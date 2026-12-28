@@ -7,65 +7,75 @@
     android:background="@drawable/bg_gradient_dark"
     tools:context=".ui.GestureSetupActivity">
 
-    <TextView
-        android:id="@+id/title"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:accessibilityHeading="true"
-        android:fontFamily="sans-serif-medium"
-        android:text="@string/title_calibration"
-        android:textColor="@color/text_primary"
-        android:textSize="22sp"
-        tools:targetApi="28"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <TextView
-        android:id="@+id/instructions"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:layout_marginHorizontal="32dp"
-        tools:text="@string/instruction_setup"
-        android:textColor="@color/text_secondary"
-        android:textSize="14sp"
-        android:lineSpacingExtra="6dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/title" />
-
-    <!-- Visualizer Container -->
-    <androidx.cardview.widget.CardView
-        android:id="@+id/visualizerCard"
+    <!-- Scrolls when the instructions and the card do not fit above the buttons. -->
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginHorizontal="32dp"
-        android:layout_marginVertical="32dp"
-        app:cardBackgroundColor="#1A1A2E"
-        app:cardCornerRadius="20dp"
-        app:cardElevation="0dp"
-        app:layout_constraintBottom_toTopOf="@+id/btnRecord"
-        app:layout_constraintTop_toBottomOf="@+id/instructions">
+        android:fillViewport="true"
+        app:layout_constraintBottom_toTopOf="@id/btnRecord"
+        app:layout_constraintTop_toTopOf="parent">
 
-        <androidx.constraintlayout.widget.ConstraintLayout
-             android:layout_width="match_parent"
-             android:layout_height="match_parent">
-             
-             <TextView
-                 android:id="@+id/gestureSequence"
-                 android:layout_width="match_parent"
-                 android:layout_height="wrap_content"
-                 android:gravity="center"
-                 android:padding="20dp"
-                 android:text="@string/msg_waiting"
-                 android:textColor="@color/neon_cyan"
-                 android:textSize="18sp"
-                 app:layout_constraintBottom_toBottomOf="parent"
-                 app:layout_constraintTop_toTopOf="parent"/>
-        </androidx.constraintlayout.widget.ConstraintLayout>
-    </androidx.cardview.widget.CardView>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="24dp"
+                android:accessibilityHeading="true"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/title_calibration"
+                android:textColor="@color/text_primary"
+                android:textSize="22sp"
+                tools:targetApi="28" />
+
+            <TextView
+                android:id="@+id/instructions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:layout_marginHorizontal="32dp"
+                tools:text="@string/instruction_setup"
+                android:textColor="@color/text_secondary"
+                android:textSize="14sp"
+                android:lineSpacingExtra="6dp" />
+
+            <!-- Visualizer Container -->
+            <androidx.cardview.widget.CardView
+                android:id="@+id/visualizerCard"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="32dp"
+                android:layout_marginVertical="32dp"
+                app:cardBackgroundColor="#1A1A2E"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="0dp">
+
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:minHeight="160dp">
+
+                    <TextView
+                        android:id="@+id/gestureSequence"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:padding="20dp"
+                        android:text="@string/msg_waiting"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="18sp"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintTop_toTopOf="parent"/>
+                </androidx.constraintlayout.widget.ConstraintLayout>
+            </androidx.cardview.widget.CardView>
+        </LinearLayout>
+    </ScrollView>
 
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/btnRecord"
