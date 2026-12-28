@@ -5,10 +5,13 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dhruvathaide.tiltlock.data.AccessLogRepository
 import com.dhruvathaide.tiltlock.data.GestureRepository
+import com.dhruvathaide.tiltlock.data.LogType
 import com.dhruvathaide.tiltlock.data.TiltDirection
 import com.dhruvathaide.tiltlock.security.LockoutRepository
 import com.dhruvathaide.tiltlock.security.MatchResult
+import com.dhruvathaide.tiltlock.security.UnlockSession
 import com.dhruvathaide.tiltlock.security.matchGesture
 import com.dhruvathaide.tiltlock.security.remainingLockoutMs
 import kotlinx.coroutines.Job
@@ -27,7 +30,8 @@ enum class LockState {
 
 class LockViewModel(
     private val repository: GestureRepository,
-    private val lockouts: LockoutRepository
+    private val lockouts: LockoutRepository,
+    private val accessLog: AccessLogRepository
 ) : ViewModel() {
 
     private val _lockState = MutableLiveData<LockState>(LockState.LOCKED)
@@ -64,17 +68,26 @@ class LockViewModel(
 
         when (matchGesture(input, targetGesture)) {
             MatchResult.INCOMPLETE -> idleTimer = startIdleTimer()
-            MatchResult.MATCH -> {
-                lockouts.clear()
-                _lockState.value = LockState.SUCCESS
-            }
+            MatchResult.MATCH -> onMatch()
             // The view shows the error and then calls reset().
-            MatchResult.MISMATCH -> {
-                lockouts.recordFailure(SystemClock.elapsedRealtime())
-                _lockState.value = LockState.ERROR
-                startLockoutCountdown()
-            }
+            MatchResult.MISMATCH -> onMismatch()
         }
+    }
+
+    // Recording the outcome here, not in the view, means a recreated activity that receives
+    // the same state again does not log or unlock a second time.
+    private fun onMatch() {
+        lockouts.clear()
+        accessLog.logEvent(LogType.SUCCESS)
+        UnlockSession.unlock()
+        _lockState.value = LockState.SUCCESS
+    }
+
+    private fun onMismatch() {
+        lockouts.recordFailure(SystemClock.elapsedRealtime())
+        accessLog.logEvent(LogType.FAILURE)
+        _lockState.value = LockState.ERROR
+        startLockoutCountdown()
     }
 
     fun reset() {

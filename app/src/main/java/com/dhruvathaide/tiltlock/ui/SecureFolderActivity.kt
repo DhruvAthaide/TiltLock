@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.dhruvathaide.tiltlock.R
 import com.dhruvathaide.tiltlock.data.SecureFile
 import com.dhruvathaide.tiltlock.data.SecureFileRepository
+import com.dhruvathaide.tiltlock.security.UnlockSession
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import kotlinx.coroutines.launch
 import java.io.File
@@ -65,6 +66,7 @@ class SecureFolderActivity : AppCompatActivity() {
         
         findViewById<FloatingActionButton>(R.id.fabAdd).setOnClickListener {
             importLauncher.launch(arrayOf("*/*"))
+            UnlockSession.lock()
         }
 
         val repo = SecureFileRepository(this)
@@ -77,6 +79,11 @@ class SecureFolderActivity : AppCompatActivity() {
         }
         
         viewModel.loadFiles()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        enforceUnlocked()
     }
 
     private fun setupRecyclerView() {
@@ -155,6 +162,7 @@ class SecureFolderActivity : AppCompatActivity() {
                 intent.setDataAndType(uri, getMimeType(decryptedFile))
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 startActivity(intent)
+                UnlockSession.lock()
             } catch (e: Exception) {
                 Toast.makeText(this@SecureFolderActivity, R.string.msg_open_failed, Toast.LENGTH_SHORT).show()
                 e.printStackTrace()

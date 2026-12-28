@@ -78,6 +78,11 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        enforceUnlocked()
+    }
+
     private fun updateSensitivityLabel(view: TextView, value: Float) {
         view.text = getString(R.string.sensitivity_value, value)
     }

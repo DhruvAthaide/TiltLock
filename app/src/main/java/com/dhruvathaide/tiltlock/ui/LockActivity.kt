@@ -9,16 +9,17 @@ import android.text.format.DateUtils
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.activity.addCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import com.dhruvathaide.tiltlock.R
 import com.dhruvathaide.tiltlock.data.AccessLogRepository
 import com.dhruvathaide.tiltlock.data.GestureRepository
-import com.dhruvathaide.tiltlock.data.LogType
 import com.dhruvathaide.tiltlock.data.SettingsRepository
 import com.dhruvathaide.tiltlock.data.TiltSensorManager
 import com.dhruvathaide.tiltlock.security.LockoutRepository
+import com.dhruvathaide.tiltlock.security.UnlockSession
 import com.dhruvathaide.tiltlock.utils.HapticManager
 import com.dhruvathaide.tiltlock.utils.SoundManager
 
@@ -34,7 +35,8 @@ class LockActivity : AppCompatActivity() {
     private lateinit var hapticManager: HapticManager
     private lateinit var settings: SettingsRepository
 
-    private lateinit var accessLogRepository: AccessLogRepository
+    private val isGate: Boolean
+        get() = intent.getBooleanExtra(EXTRA_GATE, false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,13 +50,15 @@ class LockActivity : AppCompatActivity() {
         // Setup Dependencies
         sensorManager = TiltSensorManager(this)
         val repository = GestureRepository(this)
-        val factory = LockViewModelFactory(repository, LockoutRepository(this))
+        val factory = LockViewModelFactory(repository, LockoutRepository(this), AccessLogRepository(this))
         viewModel = ViewModelProvider(this, factory)[LockViewModel::class.java]
         
         soundManager = SoundManager(this)
         hapticManager = HapticManager(this)
         settings = SettingsRepository(this)
-        accessLogRepository = AccessLogRepository(this)
+
+        // Back on a gate must not reveal the protected screen underneath.
+        if (isGate) onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
 
         if (!repository.hasGesture()) {
             startActivity(Intent(this, GestureSetupActivity::class.java))
@@ -74,12 +78,20 @@ class LockActivity : AppCompatActivity() {
         
         if (settings.soundEnabled) soundManager.play(SoundManager.SOUND_ACCESS_GRANTED)
         if (settings.hapticsEnabled) hapticManager.playSuccess()
-        accessLogRepository.logEvent(LogType.SUCCESS)
-        
+
         iris.animate().alpha(0f).scaleX(3f).scaleY(3f).setDuration(500).withEndAction {
-            startActivity(Intent(this, SecureFolderActivity::class.java))
-            finish()
+            leaveLockScreen()
         }.start()
+    }
+
+    private fun leaveLockScreen() {
+        // The app may have been sent to the background while the animation ran.
+        if (!UnlockSession.isUnlocked || isDestroyed) return
+        if (!isGate) {
+            val vault = Intent(this, SecureFolderActivity::class.java)
+            startActivity(vault.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        }
+        finish()
     }
 
     private fun unlockError() {
@@ -92,7 +104,6 @@ class LockActivity : AppCompatActivity() {
         if (settings.soundEnabled) soundManager.play(SoundManager.SOUND_ACCESS_DENIED)
         if (settings.glitchEnabled) soundManager.play(SoundManager.SOUND_GLITCH)
         if (settings.hapticsEnabled) hapticManager.playError()
-        accessLogRepository.logEvent(LogType.FAILURE)
 
         // Glitch Shake
         if (settings.glitchEnabled) {
@@ -190,6 +201,9 @@ class LockActivity : AppCompatActivity() {
     private fun resetIris() {
         iris.backgroundTintList = ColorStateList.valueOf(Color.GRAY) // Dim state
         iris.clearAnimation()
+        iris.alpha = 1f
+        iris.scaleX = 1f
+        iris.scaleY = 1f
         iris.setColorFilter(Color.parseColor("#40FFFFFF")) // Reset tint
     }
 
