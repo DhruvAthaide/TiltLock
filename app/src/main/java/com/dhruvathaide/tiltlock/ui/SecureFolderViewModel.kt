@@ -42,6 +42,13 @@ class SecureFolderViewModel(
 
     fun loadFiles() {
         viewModelScope.launch(Dispatchers.IO) {
+            try {
+                repository.prepareVault()
+            } catch (e: IOException) {
+                Log.e(LOG_TAG, "Cannot prepare the vault", e)
+                eventChannel.send(VaultEvent.Message(R.string.msg_vault_unavailable))
+                return@launch
+            }
             if (showWithoutNames) {
                 _files.postValue(repository.getFilesWithoutNames())
                 return@launch

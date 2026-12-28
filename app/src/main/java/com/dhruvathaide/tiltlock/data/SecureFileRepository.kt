@@ -14,10 +14,17 @@ data class SecureFile(
     val isImage: Boolean
 )
 
+private val VAULT_LOCK: Any = Any()
+
 class SecureFileRepository(private val context: Context) {
-    
+
     private val crypto = CryptoManager()
     private val metadata = MetadataStore(context.filesDir)
+
+    /** Brings storage up to date. Call before the first listing. */
+    fun prepareVault() {
+        synchronized(VAULT_LOCK) { migrateLegacyVault(context.filesDir) }
+    }
 
     fun getFiles(): List<SecureFile> = listVaultFiles(metadata.read())
 
@@ -25,17 +32,15 @@ class SecureFileRepository(private val context: Context) {
     fun getFilesWithoutNames(): List<SecureFile> = listVaultFiles(emptyMap())
 
     private fun listVaultFiles(names: Map<String, String>): List<SecureFile> =
-        context.filesDir.listFiles()
-            // The metadata file has temporary and backup siblings while it is being written.
-            ?.filter { !it.name.startsWith(METADATA_FILE_NAME) && !it.name.endsWith(".tmp") }
-            ?.map { file ->
+        listStoredFiles(context.filesDir)
+            .map { file ->
                 val originalName = names[file.name] ?: file.name
                 SecureFile(
                     name = originalName,
                     file = file,
                     isImage = isImageFile(originalName)
                 )
-            }?.sortedByDescending { it.file.lastModified() } ?: emptyList()
+            }.sortedByDescending { it.file.lastModified() }
 
     fun importFile(uri: Uri) {
         val returnCursor = context.contentResolver.query(uri, null, null, null, null)
@@ -53,7 +58,7 @@ class SecureFileRepository(private val context: Context) {
         // But keep extension for some basic recovery if metadata is lost? 
         // Better to obfuscate.
         val storageName = UUID.randomUUID().toString()
-        val file = File(context.filesDir, storageName)
+        val file = File(ensureDirectory(vaultDir(context.filesDir)), storageName)
         
         try {
             val outputStream = FileOutputStream(file)
