@@ -42,9 +42,6 @@ class SecureFolderViewModel(
     private val eventChannel = Channel<VaultEvent>(Channel.BUFFERED)
     val events: Flow<VaultEvent> = eventChannel.receiveAsFlow()
 
-    @Volatile
-    private var showWithoutNames: Boolean = false
-
     fun loadFiles() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -52,10 +49,6 @@ class SecureFolderViewModel(
             } catch (e: IOException) {
                 Log.e(LOG_TAG, "Cannot prepare the vault", e)
                 eventChannel.send(VaultEvent.Message(R.string.msg_vault_unavailable))
-                return@launch
-            }
-            if (showWithoutNames) {
-                _files.postValue(repository.getFilesWithoutNames())
                 return@launch
             }
             try {
@@ -67,10 +60,13 @@ class SecureFolderViewModel(
         }
     }
 
-    /** Lists the files under their storage names so that they stay reachable. */
-    fun loadFilesWithoutNames() {
-        showWithoutNames = true
-        loadFiles()
+    /** Gives up on unreadable names, so that the files can be listed and managed again. */
+    fun continueWithoutNames() {
+        viewModelScope.launch(Dispatchers.IO) {
+            runFileAction(R.string.msg_vault_unavailable) { repository.setAsideDamagedNames() }
+                ?: return@launch
+            loadFiles()
+        }
     }
 
     fun importFile(uri: Uri) {

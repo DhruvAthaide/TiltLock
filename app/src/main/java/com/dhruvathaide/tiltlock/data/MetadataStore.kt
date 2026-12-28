@@ -27,6 +27,23 @@ class MetadataStore(filesDir: File) {
         synchronized(METADATA_LOCK) { write(transform(readUnlocked())) }
     }
 
+    /**
+     * Moves an unreadable file out of the way so that a new list can be started. The file is
+     * kept, and a readable one is left alone.
+     */
+    fun setAsideIfDamaged() {
+        synchronized(METADATA_LOCK) {
+            try {
+                readUnlocked()
+            } catch (damage: IOException) {
+                val kept = File("${file.baseFile.path}.damaged-${System.currentTimeMillis()}")
+                if (!file.baseFile.renameTo(kept)) {
+                    throw IOException("Cannot set aside: ${file.baseFile.path}", damage)
+                }
+            }
+        }
+    }
+
     private fun readUnlocked(): Map<String, String> {
         val bytes = try {
             file.readFully()

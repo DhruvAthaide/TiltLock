@@ -148,6 +148,24 @@ class VaultInstrumentedTest {
         assertArrayEquals(content, copy.readBytes())
     }
 
+    @Test
+    fun aDamagedNameListIsSetAsideAndKept() {
+        val metadata = File(context.filesDir, "metadata.json")
+        metadata.writeText("{\"cut off")
+        created += metadata
+        val repository = SecureFileRepository(context)
+        repository.prepareVault()
+        assertThrows(IOException::class.java) { repository.getFiles() }
+
+        repository.setAsideDamagedNames()
+        repository.getFiles()
+
+        val kept = context.filesDir.listFiles().orEmpty()
+            .single { it.name.startsWith("metadata.json.damaged-") }
+        created += kept
+        assertEquals("{\"cut off", kept.readText())
+    }
+
     /** Writes the layout version 1.0 used: IV length, IV, then ciphertext from the vault key. */
     private fun versionOneFile(content: ByteArray): ByteArray {
         // Encrypting once makes sure that the vault key exists.

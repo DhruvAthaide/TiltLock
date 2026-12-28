@@ -48,13 +48,10 @@ class SecureFileRepository(private val context: Context) {
         }
     }
 
-    fun getFiles(): List<SecureFile> = listVaultFiles(metadata.read())
-
-    /** For damaged metadata, on the user's request: lists files under their storage names. */
-    fun getFilesWithoutNames(): List<SecureFile> = listVaultFiles(emptyMap())
-
-    private fun listVaultFiles(names: Map<String, String>): List<SecureFile> =
-        listStoredFiles(context.filesDir)
+    /** Files whose name is not on record are listed under their storage names. */
+    fun getFiles(): List<SecureFile> {
+        val names = metadata.read()
+        return listStoredFiles(context.filesDir)
             .map { file ->
                 val originalName = names[file.name] ?: file.name
                 SecureFile(
@@ -63,6 +60,12 @@ class SecureFileRepository(private val context: Context) {
                     isImage = isImageFile(originalName)
                 )
             }.sortedByDescending { it.file.lastModified() }
+    }
+
+    /** For damaged metadata, on the user's request. */
+    fun setAsideDamagedNames() {
+        metadata.setAsideIfDamaged()
+    }
 
     /**
      * Encrypts into a partial file first, so that a failed import never appears in the vault.

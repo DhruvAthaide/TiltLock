@@ -178,8 +178,8 @@ class SecureFolderActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle(R.string.dialog_names_title)
             .setMessage(R.string.dialog_names_message)
-            .setPositiveButton(R.string.action_show_without_names) { _, _ ->
-                viewModel.loadFilesWithoutNames()
+            .setPositiveButton(R.string.action_continue_without_names) { _, _ ->
+                viewModel.continueWithoutNames()
             }
             .setNegativeButton(R.string.action_cancel, null)
             .showSecurely()
