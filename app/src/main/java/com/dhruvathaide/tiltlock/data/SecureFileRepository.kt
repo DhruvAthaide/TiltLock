@@ -90,6 +90,8 @@ class SecureFileRepository(private val context: Context) {
         // Before the partial file exists, so that the one-time cleanup cannot remove it.
         prepareVault()
         val originalName = displayName(uri)
+        // Asked before copying: access to the source can end while a large file is copied.
+        val reportedBytes = reportedSize(uri)
         val storageName = UUID.randomUUID().toString()
         val directory = ensureDirectory(vaultDir(context.filesDir))
         val partial = partialFile(context.filesDir, storageName)
@@ -101,7 +103,6 @@ class SecureFileRepository(private val context: Context) {
             // On disk before it is listed: the user may delete the original next.
             RandomAccessFile(partial, "rw").use { it.fd.sync() }
             val verifiedBytes = verify(partial)
-            val reportedBytes = reportedSize(uri)
             metadata.update { it + (storageName to originalName) }
             if (!partial.renameTo(File(directory, storageName))) {
                 throw IOException("Cannot finish the import: ${partial.path}")
