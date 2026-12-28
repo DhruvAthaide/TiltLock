@@ -3,8 +3,17 @@ package com.dhruvathaide.tiltlock.ui
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.dhruvathaide.tiltlock.data.GestureRepository
 import com.dhruvathaide.tiltlock.data.TiltDirection
+import com.dhruvathaide.tiltlock.security.MatchResult
+import com.dhruvathaide.tiltlock.security.matchGesture
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** A partly entered gesture is dropped after this long without a move. */
+private const val INPUT_IDLE_MS: Long = 5_000L
 
 enum class LockState {
     LOCKED,
@@ -23,6 +32,7 @@ class LockViewModel(
     val currentInput: LiveData<List<TiltDirection>> = _currentInput
 
     private var targetGesture: List<TiltDirection> = emptyList()
+    private var idleTimer: Job? = null
 
     init {
         reloadGesture()
@@ -35,41 +45,27 @@ class LockViewModel(
 
     fun onTilt(direction: TiltDirection) {
         if (_lockState.value != LockState.LOCKED) return
+        idleTimer?.cancel()
 
         val input = _currentInput.value.orEmpty() + direction
         _currentInput.value = input
 
-        checkMatch(input)
-    }
-
-    private fun checkMatch(input: List<TiltDirection>) {
-        val index = input.size - 1
-        if (index >= targetGesture.size) {
-            // Should not happen if logic is correct, but safe guard
-            onError()
-            return
+        when (matchGesture(input, targetGesture)) {
+            MatchResult.INCOMPLETE -> idleTimer = startIdleTimer()
+            MatchResult.MATCH -> _lockState.value = LockState.SUCCESS
+            // The view shows the error and then calls reset().
+            MatchResult.MISMATCH -> _lockState.value = LockState.ERROR
         }
-
-        if (input[index] != targetGesture[index]) {
-            // Wrong move
-            onError()
-            return
-        }
-
-        if (input.size == targetGesture.size) {
-            // Complete match
-            _lockState.value = LockState.SUCCESS
-        }
-    }
-
-    private fun onError() {
-        _lockState.value = LockState.ERROR
-        // Reset state after a delay or let View handle animation finish then reset call
-        // For now, we expect the View to call reset() after animation
     }
 
     fun reset() {
+        idleTimer?.cancel()
         _currentInput.value = emptyList()
         _lockState.value = LockState.LOCKED
+    }
+
+    private fun startIdleTimer(): Job = viewModelScope.launch {
+        delay(INPUT_IDLE_MS)
+        reset()
     }
 }
