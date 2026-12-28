@@ -35,127 +35,143 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="24dp">
+            android:padding="16dp">
 
             <TextView
                 style="@style/Settings.Section"
                 android:text="@string/lbl_lock_section" />
 
-            <TextView
-                style="@style/Settings.Title"
-                android:layout_marginTop="16dp"
-                android:labelFor="@id/seekSensitivity"
-                android:text="@string/lbl_sensitivity" />
+            <com.google.android.material.card.MaterialCardView style="@style/Settings.Card">
 
-            <TextView
-                style="@style/Settings.Description"
-                android:text="@string/desc_sensitivity" />
-
-            <TextView
-                android:id="@+id/valSensitivity"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:textColor="@color/neon_cyan"
-                android:textSize="14sp"
-                tools:text="1.0×" />
-
-            <SeekBar
-                android:id="@+id/seekSensitivity"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:max="150"
-                android:progress="50"
-                android:progressTint="@color/neon_cyan"
-                android:thumbTint="@color/neon_cyan" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/sensitivity_min"
-                    android:textColor="@color/text_tertiary"
-                    android:textSize="11sp" />
+                    android:orientation="vertical">
+                    <TextView
+                        style="@style/Settings.Title"
+                        android:layout_marginTop="16dp"
+                        android:labelFor="@id/seekSensitivity"
+                        android:text="@string/lbl_sensitivity" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/sensitivity_max"
-                    android:textColor="@color/text_tertiary"
-                    android:textSize="11sp" />
-            </LinearLayout>
+                    <TextView
+                        style="@style/Settings.Description"
+                        android:text="@string/desc_sensitivity" />
 
-            <com.google.android.material.switchmaterial.SwitchMaterial
-                android:id="@+id/switchPattern"
-                style="@style/Settings.Switch"
-                android:text="@string/lbl_show_pattern" />
+                    <TextView
+                        android:id="@+id/valSensitivity"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="14sp"
+                        tools:text="1.0×" />
 
-            <TextView
-                style="@style/Settings.Description"
-                android:text="@string/desc_show_pattern" />
+                    <SeekBar
+                        android:id="@+id/seekSensitivity"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:max="150"
+                        android:progress="50"
+                        android:progressTint="@color/neon_cyan"
+                        android:thumbTint="@color/neon_cyan" />
 
-            <LinearLayout
-                android:id="@+id/rowChangeGesture"
-                style="@style/Settings.Row">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
 
-                <TextView
-                    style="@style/Settings.Title"
-                    android:text="@string/menu_change_gesture" />
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/sensitivity_min"
+                            android:textColor="@color/text_tertiary"
+                            android:textSize="11sp" />
 
-                <TextView
-                    style="@style/Settings.Description"
-                    android:text="@string/desc_change_gesture" />
-            </LinearLayout>
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/sensitivity_max"
+                            android:textColor="@color/text_tertiary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
 
-            <LinearLayout
-                android:id="@+id/rowAccessLog"
-                style="@style/Settings.Row">
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchPattern"
+                        style="@style/Settings.Switch"
+                        android:text="@string/lbl_show_pattern" />
 
-                <TextView
-                    style="@style/Settings.Title"
-                    android:text="@string/btn_view_logs" />
+                    <TextView
+                        style="@style/Settings.SwitchDescription"
+                        android:text="@string/desc_show_pattern" />
 
-                <TextView
-                    style="@style/Settings.Description"
-                    android:text="@string/desc_access_log" />
-            </LinearLayout>
+                    <LinearLayout
+                        android:id="@+id/rowChangeGesture"
+                        style="@style/Settings.Row">
+
+                        <TextView
+                            style="@style/Settings.Title"
+                            android:text="@string/menu_change_gesture" />
+
+                        <TextView
+                            style="@style/Settings.Description"
+                            android:text="@string/desc_change_gesture" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/rowAccessLog"
+                        style="@style/Settings.Row">
+
+                        <TextView
+                            style="@style/Settings.Title"
+                            android:text="@string/btn_view_logs" />
+
+                        <TextView
+                            style="@style/Settings.Description"
+                            android:text="@string/desc_access_log" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <TextView
                 style="@style/Settings.Section"
                 android:layout_marginTop="32dp"
                 android:text="@string/lbl_feedback" />
 
-            <com.google.android.material.switchmaterial.SwitchMaterial
-                android:id="@+id/switchSound"
-                style="@style/Settings.Switch"
-                android:text="@string/lbl_sound_enabled" />
+            <com.google.android.material.card.MaterialCardView style="@style/Settings.Card">
 
-            <TextView
-                style="@style/Settings.Description"
-                android:text="@string/desc_sound_enabled" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchSound"
+                        style="@style/Settings.Switch"
+                        android:text="@string/lbl_sound_enabled" />
 
-            <com.google.android.material.switchmaterial.SwitchMaterial
-                android:id="@+id/switchHaptic"
-                style="@style/Settings.Switch"
-                android:text="@string/lbl_haptics_enabled" />
+                    <TextView
+                        style="@style/Settings.SwitchDescription"
+                        android:text="@string/desc_sound_enabled" />
 
-            <TextView
-                style="@style/Settings.Description"
-                android:text="@string/desc_haptics_enabled" />
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchHaptic"
+                        style="@style/Settings.Switch"
+                        android:text="@string/lbl_haptics_enabled" />
 
-            <com.google.android.material.switchmaterial.SwitchMaterial
-                android:id="@+id/switchGlitch"
-                style="@style/Settings.Switch"
-                android:text="@string/lbl_glitch_enabled" />
+                    <TextView
+                        style="@style/Settings.SwitchDescription"
+                        android:text="@string/desc_haptics_enabled" />
 
-            <TextView
-                style="@style/Settings.Description"
-                android:text="@string/desc_glitch_enabled" />
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchGlitch"
+                        style="@style/Settings.Switch"
+                        android:text="@string/lbl_glitch_enabled" />
+
+                    <TextView
+                        style="@style/Settings.SwitchDescription"
+                        android:text="@string/desc_glitch_enabled" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
     </ScrollView>
