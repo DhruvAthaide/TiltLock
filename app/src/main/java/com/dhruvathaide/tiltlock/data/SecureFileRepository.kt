@@ -22,6 +22,9 @@ data class ImportedFile(val name: String, val isComplete: Boolean)
 
 private val VAULT_LOCK: Any = Any()
 
+/** Guarded by [VAULT_LOCK]. Partial files made by this process belong to running imports. */
+private var clearedOldPartialImports: Boolean = false
+
 private class ByteCounter : OutputStream() {
     var count: Long = 0L
         private set
@@ -42,10 +45,12 @@ class SecureFileRepository(private val context: Context) {
 
     /** Brings storage up to date. Call before the first listing. */
     fun prepareVault() {
-        // The lock keeps a running import's partial file from being removed.
         synchronized(VAULT_LOCK) {
             migrateLegacyVault(context.filesDir)
-            clearPartialImports(context.filesDir)
+            if (!clearedOldPartialImports) {
+                clearPartialImports(context.filesDir)
+                clearedOldPartialImports = true
+            }
         }
     }
 
@@ -72,31 +77,32 @@ class SecureFileRepository(private val context: Context) {
      * Encrypts into a partial file first, so that a failed import never appears in the vault.
      * The copy is decrypted once before it is listed, to prove that it can be read back.
      */
-    fun importFile(uri: Uri): ImportedFile =
-        synchronized(VAULT_LOCK) {
-            val originalName = displayName(uri)
-            val storageName = UUID.randomUUID().toString()
-            val directory = ensureDirectory(vaultDir(context.filesDir))
-            val partial = partialFile(context.filesDir, storageName)
-            val source = context.contentResolver.openInputStream(uri)
-                ?: throw IOException("Cannot open the file to import: $uri")
-            var completed = false
-            try {
-                source.use { input -> partial.outputStream().use { crypto.encrypt(input, it) } }
-                // On disk before it is listed: the user may delete the original next.
-                RandomAccessFile(partial, "rw").use { it.fd.sync() }
-                val verifiedBytes = verify(partial)
-                val reportedBytes = reportedSize(uri)
-                metadata.update { it + (storageName to originalName) }
-                if (!partial.renameTo(File(directory, storageName))) {
-                    throw IOException("Cannot finish the import: ${partial.path}")
-                }
-                completed = true
-                ImportedFile(originalName, reportedBytes == null || reportedBytes == verifiedBytes)
-            } finally {
-                if (!completed) partial.delete()
+    fun importFile(uri: Uri): ImportedFile {
+        // Before the partial file exists, so that the one-time cleanup cannot remove it.
+        prepareVault()
+        val originalName = displayName(uri)
+        val storageName = UUID.randomUUID().toString()
+        val directory = ensureDirectory(vaultDir(context.filesDir))
+        val partial = partialFile(context.filesDir, storageName)
+        val source = context.contentResolver.openInputStream(uri)
+            ?: throw IOException("Cannot open the file to import: $uri")
+        var completed = false
+        try {
+            source.use { input -> partial.outputStream().use { crypto.encrypt(input, it) } }
+            // On disk before it is listed: the user may delete the original next.
+            RandomAccessFile(partial, "rw").use { it.fd.sync() }
+            val verifiedBytes = verify(partial)
+            val reportedBytes = reportedSize(uri)
+            metadata.update { it + (storageName to originalName) }
+            if (!partial.renameTo(File(directory, storageName))) {
+                throw IOException("Cannot finish the import: ${partial.path}")
             }
+            completed = true
+            return ImportedFile(originalName, reportedBytes == null || reportedBytes == verifiedBytes)
+        } finally {
+            if (!completed) partial.delete()
         }
+    }
 
     /** Decrypts the whole file, which checks its integrity, and returns the plaintext size. */
     private fun verify(encrypted: File): Long {
