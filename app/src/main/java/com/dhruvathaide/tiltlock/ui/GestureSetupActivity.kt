@@ -48,7 +48,7 @@ class GestureSetupActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.blockScreenshots()
-        setContentView(R.layout.activity_gesture_setup)
+        setContentViewEdgeToEdge(R.layout.activity_gesture_setup)
 
         tvSequence = findViewById(R.id.gestureSequence)
         btnRecord = findViewById(R.id.btnRecord)

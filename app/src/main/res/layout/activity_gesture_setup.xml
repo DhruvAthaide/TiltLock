@@ -11,7 +11,7 @@
         android:id="@+id/title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="50dp"
+        android:layout_marginTop="24dp"
         android:fontFamily="monospace"
         android:text="@string/title_calibration"
         android:textColor="@color/neon_cyan"

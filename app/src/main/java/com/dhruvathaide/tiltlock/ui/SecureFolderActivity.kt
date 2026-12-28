@@ -78,7 +78,7 @@ class SecureFolderActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         savedInstanceState?.let(::restorePickerState)
         window.blockScreenshots()
-        setContentView(R.layout.activity_secure_folder)
+        setContentViewEdgeToEdge(R.layout.activity_secure_folder)
 
         prefs = getSharedPreferences("secure_prefs", MODE_PRIVATE)
         isGridView = prefs.getBoolean("is_grid_view", true)

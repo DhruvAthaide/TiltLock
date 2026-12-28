@@ -58,7 +58,7 @@ class LockActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.blockScreenshots()
-        setContentView(R.layout.activity_lock)
+        setContentViewEdgeToEdge(R.layout.activity_lock)
 
         vaultCard = findViewById(R.id.vaultCard)
         iris = findViewById(R.id.iris)
