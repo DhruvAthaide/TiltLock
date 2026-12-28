@@ -5,6 +5,7 @@
     <string name="title_secure_vault">Your vault</string>
     <string name="msg_authenticate">Tilt to unlock</string>
     <string name="status_locked">Locked</string>
+    <string name="msg_gesture_unreadable">Your saved gesture can’t be read. Use fingerprint or PIN.</string>
     <string name="btn_device_unlock">Use fingerprint or PIN</string>
     <string name="prompt_unlock_title">Unlock your vault</string>
     <string name="msg_locked_out">Too many wrong attempts. Try again in %1$s</string>
@@ -19,6 +20,7 @@
     <string name="btn_save_gesture">Save gesture</string>
     <string name="btn_clear_input">Clear</string>
     <string name="msg_waiting">Waiting for tilts</string>
+    <string name="msg_gesture_upgrade">Tilts are now read by angle, which is more reliable. Record your gesture again.</string>
 
     <!-- Tilt directions -->
     <string name="direction_left">Left</string>

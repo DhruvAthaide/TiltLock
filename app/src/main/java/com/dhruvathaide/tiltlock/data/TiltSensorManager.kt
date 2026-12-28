@@ -12,17 +12,23 @@ enum class TiltDirection {
     UP, DOWN, LEFT, RIGHT
 }
 
-class TiltSensorManager(context: Context) : SensorEventListener {
+/**
+ * The version 1.0 detector, which fires on rotation speed. Kept so that gestures recorded with
+ * it still unlock until the user records them again.
+ */
+class TiltSensorManager(context: Context) : TiltSource, SensorEventListener {
 
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     private val gyroscope = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
     private val settings = SettingsRepository(context)
 
     private val _tiltEvent = MutableLiveData<TiltDirection>()
-    val tiltEvent: LiveData<TiltDirection> = _tiltEvent
+    override val tiltEvent: LiveData<TiltDirection> = _tiltEvent
 
-    private val _rawGyro = MutableLiveData<Pair<Float, Float>>()
-    val rawGyro: LiveData<Pair<Float, Float>> = _rawGyro
+    private val _parallax = MutableLiveData<Pair<Float, Float>>()
+    override val parallax: LiveData<Pair<Float, Float>> = _parallax
+
+    override val isAvailable: Boolean = gyroscope != null
 
     private val DEBOUNCE_MS = 350L
     private val TILT_THRESHOLD = 2.0f
@@ -31,13 +37,13 @@ class TiltSensorManager(context: Context) : SensorEventListener {
     private var isNeutral = true
     private var lastDirection: TiltDirection? = null
 
-    fun start() {
+    override fun start() {
         gyroscope?.let {
             sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
         }
     }
 
-    fun stop() {
+    override fun stop() {
         sensorManager.unregisterListener(this)
     }
 
@@ -50,7 +56,7 @@ class TiltSensorManager(context: Context) : SensorEventListener {
         val y = event.values[1] * sensitivity
 
         // Emit raw data for parallax (Always emit)
-        _rawGyro.postValue(Pair(x, y))
+        _parallax.postValue(Pair(x * 2f, y * 2f))
 
         // State Machine for Tilt Detection
         if (isNeutral) {

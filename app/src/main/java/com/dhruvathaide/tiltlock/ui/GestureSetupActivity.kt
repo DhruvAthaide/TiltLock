@@ -13,15 +13,20 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import androidx.core.content.ContextCompat
 import com.dhruvathaide.tiltlock.R
+import com.dhruvathaide.tiltlock.data.GestureFormat
 import com.dhruvathaide.tiltlock.data.GestureRepository
+import com.dhruvathaide.tiltlock.data.OrientationTiltSource
 import com.dhruvathaide.tiltlock.data.TiltDirection
-import com.dhruvathaide.tiltlock.data.TiltSensorManager
+import com.dhruvathaide.tiltlock.data.TiltSource
 import com.dhruvathaide.tiltlock.security.MIN_GESTURE_LENGTH
 import com.dhruvathaide.tiltlock.security.UnlockSession
 
+/** Set when a gesture from the old detector has to be recorded again. */
+const val EXTRA_UPGRADE: String = "com.dhruvathaide.tiltlock.extra.UPGRADE"
+
 class GestureSetupActivity : AppCompatActivity() {
 
-    private lateinit var sensorManager: TiltSensorManager
+    private lateinit var tiltSource: TiltSource
     private lateinit var repository: GestureRepository
     
     private lateinit var tvSequence: TextView
@@ -43,10 +48,15 @@ class GestureSetupActivity : AppCompatActivity() {
         btnSave = findViewById(R.id.btnSave)
         btnClear = findViewById(R.id.btnClear)
         visualizerCard = findViewById(R.id.visualizerCard)
+        val steps = getString(R.string.instruction_setup, MIN_GESTURE_LENGTH)
         findViewById<TextView>(R.id.instructions).text =
-            getString(R.string.instruction_setup, MIN_GESTURE_LENGTH)
+            if (intent.getBooleanExtra(EXTRA_UPGRADE, false)) {
+                getString(R.string.msg_gesture_upgrade) + "\n\n" + steps
+            } else {
+                steps
+            }
 
-        sensorManager = TiltSensorManager(this)
+        tiltSource = OrientationTiltSource(this)
         repository = GestureRepository(this)
 
         setupListeners()
@@ -65,7 +75,7 @@ class GestureSetupActivity : AppCompatActivity() {
                 Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            repository.saveGesture(recordedSequence)
+            repository.saveGesture(recordedSequence, GestureFormat.ORIENTATION)
             // Haptic Success
             val v = getSystemService(Vibrator::class.java)
             v?.vibrate(VibrationEffect.createOneShot(300, 255))
@@ -95,20 +105,20 @@ class GestureSetupActivity : AppCompatActivity() {
             btnRecord.setTextColor(ContextCompat.getColor(this, R.color.error_red))
             recordedSequence.clear()
             updateSequenceText()
-            sensorManager.start()
+            tiltSource.start()
             
             // Pulse visualizer
             visualizerCard.animate().alpha(1f).scaleX(1.02f).scaleY(1.02f).setDuration(200).start()
         } else {
             btnRecord.text = getString(R.string.btn_record_start)
             btnRecord.setTextColor(ContextCompat.getColor(this, R.color.neon_cyan))
-            sensorManager.stop()
+            tiltSource.stop()
             visualizerCard.animate().scaleX(1f).scaleY(1f).setDuration(200).start()
         }
     }
 
     private fun setupSensor() {
-        sensorManager.tiltEvent.observe(this) { direction ->
+        tiltSource.tiltEvent.observe(this) { direction ->
             if (isRecording) {
                 recordedSequence.add(direction)
                 updateSequenceText()
@@ -167,7 +177,7 @@ class GestureSetupActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
-        sensorManager.stop()
+        tiltSource.stop()
         if (isRecording) toggleRecording()
     }
 }

@@ -1,13 +1,16 @@
 package com.dhruvathaide.tiltlock.ui
 
 import android.os.SystemClock
+import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dhruvathaide.tiltlock.data.AccessLogRepository
+import com.dhruvathaide.tiltlock.data.GestureFormat
 import com.dhruvathaide.tiltlock.data.GestureRepository
 import com.dhruvathaide.tiltlock.data.LogType
+import com.dhruvathaide.tiltlock.data.StoredGesture
 import com.dhruvathaide.tiltlock.data.TiltDirection
 import com.dhruvathaide.tiltlock.security.LockoutRepository
 import com.dhruvathaide.tiltlock.security.MatchResult
@@ -21,6 +24,7 @@ import kotlinx.coroutines.launch
 /** A partly entered gesture is dropped after this long without a move. */
 private const val INPUT_IDLE_MS: Long = 5_000L
 private const val SECOND_MS: Long = 1_000L
+private const val LOG_TAG: String = "LockViewModel"
 
 enum class LockState {
     LOCKED,
@@ -45,28 +49,33 @@ class LockViewModel(
     /** Whole seconds left before moves are accepted again, zero when not locked out. */
     val lockoutSeconds: LiveData<Long> = _lockoutSeconds
 
-    private var targetGesture: List<TiltDirection> = emptyList()
+    private var storedGesture: StoredGesture? = null
     private var idleTimer: Job? = null
     private var lockoutCountdown: Job? = null
+
+    /** Null when no gesture is stored or it cannot be read. */
+    val gestureFormat: GestureFormat?
+        get() = storedGesture?.format
 
     init {
         reloadGesture()
     }
 
     fun reloadGesture() {
-        targetGesture = repository.getGesture()
+        storedGesture = readGesture()
         reset()
         startLockoutCountdown()
     }
 
     fun onTilt(direction: TiltDirection) {
+        val target = storedGesture?.moves ?: return
         if (_lockState.value != LockState.LOCKED || lockoutRemainingMs() > 0L) return
         idleTimer?.cancel()
 
         val input = _currentInput.value.orEmpty() + direction
         _currentInput.value = input
 
-        when (matchGesture(input, targetGesture)) {
+        when (matchGesture(input, target)) {
             MatchResult.INCOMPLETE -> idleTimer = startIdleTimer()
             MatchResult.MATCH -> unlockVault()
             // The view shows the error and then calls reset().
@@ -103,6 +112,17 @@ class LockViewModel(
         idleTimer?.cancel()
         _currentInput.value = emptyList()
         _lockState.value = LockState.LOCKED
+    }
+
+    // A damaged gesture must not crash the lock screen, where the device unlock still works.
+    private fun readGesture(): StoredGesture? {
+        if (!repository.hasGesture()) return null
+        return try {
+            repository.read()
+        } catch (e: IllegalArgumentException) {
+            Log.e(LOG_TAG, "Cannot read the stored gesture", e)
+            null
+        }
     }
 
     private fun startIdleTimer(): Job = viewModelScope.launch {

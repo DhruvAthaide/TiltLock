@@ -16,9 +16,12 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import com.dhruvathaide.tiltlock.R
 import com.dhruvathaide.tiltlock.data.AccessLogRepository
+import com.dhruvathaide.tiltlock.data.GestureFormat
 import com.dhruvathaide.tiltlock.data.GestureRepository
+import com.dhruvathaide.tiltlock.data.OrientationTiltSource
 import com.dhruvathaide.tiltlock.data.SettingsRepository
-import com.dhruvathaide.tiltlock.data.TiltSensorManager
+import com.dhruvathaide.tiltlock.data.TiltSource
+import com.dhruvathaide.tiltlock.data.tiltSourceFor
 import com.dhruvathaide.tiltlock.security.LockoutRepository
 import com.dhruvathaide.tiltlock.security.UnlockSession
 import com.dhruvathaide.tiltlock.utils.HapticManager
@@ -27,7 +30,7 @@ import com.dhruvathaide.tiltlock.utils.SoundManager
 class LockActivity : AppCompatActivity() {
 
     private lateinit var viewModel: LockViewModel
-    private lateinit var sensorManager: TiltSensorManager
+    private var tiltSource: TiltSource? = null
     private lateinit var vaultCard: View
     private lateinit var iris: ImageView
     private lateinit var debugText: TextView
@@ -52,7 +55,6 @@ class LockActivity : AppCompatActivity() {
         btnDeviceUnlock = findViewById(R.id.btnDeviceUnlock)
 
         // Setup Dependencies
-        sensorManager = TiltSensorManager(this)
         val repository = GestureRepository(this)
         val factory = LockViewModelFactory(repository, LockoutRepository(this), AccessLogRepository(this))
         viewModel = ViewModelProvider(this, factory)[LockViewModel::class.java]
@@ -69,6 +71,8 @@ class LockActivity : AppCompatActivity() {
             finish()
             return
         }
+
+        tiltSource = viewModel.gestureFormat?.let { tiltSourceFor(this, it) }
 
         setupDeviceUnlock()
         setupObservers()
@@ -97,11 +101,23 @@ class LockActivity : AppCompatActivity() {
     private fun leaveLockScreen() {
         // The app may have been sent to the background while the animation ran.
         if (!UnlockSession.isUnlocked || isDestroyed) return
-        if (!isGate) {
-            val vault = Intent(this, SecureFolderActivity::class.java)
-            startActivity(vault.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
-        }
+        if (!isGate) openVault()
         finish()
+    }
+
+    private fun openVault() {
+        val vault = Intent(this, SecureFolderActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        // A gesture from the old detector is recorded again, with the vault underneath so
+        // that backing out of setup still works.
+        val needsNewGesture = viewModel.gestureFormat != GestureFormat.ORIENTATION &&
+            OrientationTiltSource(this).isAvailable
+        if (needsNewGesture) {
+            val setup = Intent(this, GestureSetupActivity::class.java).putExtra(EXTRA_UPGRADE, true)
+            startActivities(arrayOf(vault, setup))
+        } else {
+            startActivity(vault)
+        }
     }
 
     private fun unlockError() {
@@ -136,13 +152,12 @@ class LockActivity : AppCompatActivity() {
     private fun setupObservers() {
         // Feed detected tilts to the view model. The activity owns the sensor, so a
         // recreated activity must connect its own sensor to the retained view model.
-        sensorManager.tiltEvent.observe(this) { direction ->
+        tiltSource?.tiltEvent?.observe(this) { direction ->
             // Moving the phone to reach the fingerprint prompt must not count as an attempt.
             if (hasWindowFocus()) viewModel.onTilt(direction)
         }
 
-        // Observe Raw Gyro for Parallax
-        sensorManager.rawGyro.observe(this) { (x, y) ->
+        tiltSource?.parallax?.observe(this) { (x, y) ->
             applyParallax(x, y)
         }
 
@@ -176,6 +191,10 @@ class LockActivity : AppCompatActivity() {
                 debugText.text = getString(R.string.msg_locked_out, wait)
                 debugText.alpha = 1.0f
             }
+            viewModel.gestureFormat == null -> {
+                debugText.text = getString(R.string.msg_gesture_unreadable)
+                debugText.alpha = 1.0f
+            }
             settings.showPattern && moves.isNotEmpty() -> {
                 debugText.text = describeMoves(moves)
                 debugText.alpha = 1.0f
@@ -188,8 +207,8 @@ class LockActivity : AppCompatActivity() {
     }
 
     private fun applyParallax(x: Float, y: Float) {
-        vaultCard.rotationX = x * 2f
-        vaultCard.rotationY = y * 2f
+        vaultCard.rotationX = x
+        vaultCard.rotationY = y
     }
 
     private fun pulseIris() {
@@ -220,7 +239,7 @@ class LockActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        sensorManager.start()
+        tiltSource?.start()
         viewModel.reset() // Always relock on resume
         viewModel.reloadGesture()
         btnDeviceUnlock.visibility = if (canUseDeviceUnlock()) View.VISIBLE else View.GONE
@@ -228,7 +247,7 @@ class LockActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
-        sensorManager.stop()
+        tiltSource?.stop()
     }
     
     override fun onDestroy() {
