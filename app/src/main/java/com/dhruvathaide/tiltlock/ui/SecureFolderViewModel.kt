@@ -17,6 +17,7 @@ import com.dhruvathaide.tiltlock.data.SecureFileRepository
 import com.dhruvathaide.tiltlock.data.SizeCheck
 import com.dhruvathaide.tiltlock.util.DamagedDataException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -56,6 +57,7 @@ class SecureFolderViewModel(
     val events: Flow<VaultEvent> = eventChannel.receiveAsFlow()
 
     private val runningActions = MutableStateFlow(0)
+    private var loading: Job? = null
 
     /** True while a file is being imported, opened or exported. */
     val isBusy: LiveData<Boolean> = runningActions.map { it > 0 }.asLiveData()
@@ -86,8 +88,16 @@ class SecureFolderViewModel(
         return null
     }
 
-    fun loadFiles() {
-        viewModelScope.launch(Dispatchers.IO) {
+    /**
+     * Call once unlocked, as listing the files decrypts their names. Does nothing if they are
+     * already listed or being listed, so a failed attempt is retried.
+     */
+    fun loadFilesIfNeeded() {
+        if (_files.value == null && loading?.isActive != true) loadFiles()
+    }
+
+    private fun loadFiles() {
+        loading = viewModelScope.launch(Dispatchers.IO) {
             try {
                 repository.prepareVault()
             } catch (e: IOException) {

@@ -73,6 +73,7 @@ class SecureFolderActivity : AppCompatActivity() {
     private var pickedImport: Uri? = null
     private var pickedDestination: Uri? = null
     private var exportDialog: AlertDialog? = null
+    private var namesDialog: AlertDialog? = null
 
     private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         pickedImport = uri
@@ -118,8 +119,6 @@ class SecureFolderActivity : AppCompatActivity() {
 
         val progress = findViewById<View>(R.id.progress)
         viewModel.isBusy.observe(this) { busy -> progress.isVisible = busy }
-
-        viewModel.loadFiles()
     }
 
     private fun pickFileToImport() {
@@ -135,6 +134,7 @@ class SecureFolderActivity : AppCompatActivity() {
         // Results and errors wait until the screen is unlocked before they are shown.
         if (enforceUnlocked()) {
             eventsJob = lifecycleScope.launch { viewModel.events.collect(::showEvent) }
+            viewModel.loadFilesIfNeeded()
             handlePickerResults()
             reportFailedAttempts()
             reloadCancelledThumbnails()
@@ -206,6 +206,7 @@ class SecureFolderActivity : AppCompatActivity() {
     override fun onDestroy() {
         // Dismissing does not count as cancelling, so a pending choice survives recreation.
         exportDialog?.dismiss()
+        namesDialog?.dismiss()
         thumbnailScope.cancel()
         super.onDestroy()
     }
@@ -243,7 +244,9 @@ class SecureFolderActivity : AppCompatActivity() {
     }
 
     private fun offerListWithoutNames() {
-        AlertDialog.Builder(this)
+        // Listing is retried on return, which can report this while it is still being asked.
+        if (namesDialog?.isShowing == true) return
+        namesDialog = AlertDialog.Builder(this)
             .setTitle(R.string.dialog_names_title)
             .setMessage(R.string.dialog_names_message)
             .setPositiveButton(R.string.action_continue_without_names) { _, _ ->
