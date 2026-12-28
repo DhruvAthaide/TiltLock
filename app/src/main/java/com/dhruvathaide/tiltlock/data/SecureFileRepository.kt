@@ -8,6 +8,7 @@ import com.dhruvathaide.tiltlock.util.CryptoManager
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import java.io.RandomAccessFile
 import java.util.UUID
 
 data class SecureFile(
@@ -82,6 +83,8 @@ class SecureFileRepository(private val context: Context) {
             var completed = false
             try {
                 source.use { input -> partial.outputStream().use { crypto.encrypt(input, it) } }
+                // On disk before it is listed: the user may delete the original next.
+                RandomAccessFile(partial, "rw").use { it.fd.sync() }
                 val verifiedBytes = verify(partial)
                 val reportedBytes = reportedSize(uri)
                 metadata.update { it + (storageName to originalName) }
