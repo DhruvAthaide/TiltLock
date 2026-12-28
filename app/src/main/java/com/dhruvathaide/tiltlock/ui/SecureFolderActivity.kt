@@ -16,6 +16,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -134,6 +135,11 @@ class SecureFolderActivity : AppCompatActivity() {
         if (failures == 0) return
         val fab = findViewById<View>(R.id.fabAdd)
         val text = resources.getQuantityString(R.plurals.msg_failed_attempts, failures, failures)
+        // The bar places itself above the button, which needs the button's final position.
+        fab.doOnLayout { showAboveButton(fab, text) }
+    }
+
+    private fun showAboveButton(fab: View, text: String) {
         Snackbar.make(fab, text, FAILED_ATTEMPTS_MS)
             .setAnchorView(fab)
             .setBackgroundTint(ContextCompat.getColor(this, R.color.surface_elevated))
