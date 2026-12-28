@@ -194,7 +194,8 @@ class SecureFileRepository(private val context: Context) {
     /** Decrypted in memory only. Null if the file is very large or is not a readable image. */
     fun readThumbnail(secureFile: SecureFile, targetPx: Int): Bitmap? {
         if (secureFile.file.length() > MAX_THUMBNAIL_SOURCE_BYTES) return null
-        val plaintext = ByteArrayOutputStream()
+        // Sized up front: growing by doubling would hold far more than the file at its peak.
+        val plaintext = ByteArrayOutputStream(secureFile.file.length().toInt())
         secureFile.file.inputStream().use { crypto.decrypt(it, plaintext) }
         return decodeThumbnail(plaintext.toByteArray(), targetPx)
     }

@@ -34,7 +34,7 @@ private const val LOG_TAG: String = "SecureFolder"
 private const val THUMBNAIL_CACHE_BYTES: Int = 8 * 1024 * 1024
 
 /** Each thumbnail being made holds a whole file in memory. */
-private const val THUMBNAILS_AT_ONCE: Int = 2
+private const val THUMBNAILS_AT_ONCE: Int = 1
 
 /** Something the screen has to show once. */
 sealed interface VaultEvent {
