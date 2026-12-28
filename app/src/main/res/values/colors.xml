@@ -5,6 +5,8 @@
     <color name="white">#FFFFFFFF</color>
     
     <!-- Surfaces -->
+    <color name="card_surface">#1A1A2E</color>
+    <color name="card_outline">#3000F2FF</color>
     <color name="surface_elevated">#242424</color>
     <color name="iris_resting">#242438</color>
     
