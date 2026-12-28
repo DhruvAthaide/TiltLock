@@ -45,7 +45,7 @@
                 android:lineSpacingExtra="6dp" />
 
             <!-- Visualizer Container -->
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/visualizerCard"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
@@ -54,7 +54,9 @@
                 android:layout_marginVertical="32dp"
                 app:cardBackgroundColor="#1A1A2E"
                 app:cardCornerRadius="20dp"
-                app:cardElevation="0dp">
+                app:cardElevation="0dp"
+                app:strokeColor="#3000F2FF"
+                app:strokeWidth="1dp">
 
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
@@ -73,7 +75,7 @@
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintTop_toTopOf="parent"/>
                 </androidx.constraintlayout.widget.ConstraintLayout>
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </ScrollView>
 
