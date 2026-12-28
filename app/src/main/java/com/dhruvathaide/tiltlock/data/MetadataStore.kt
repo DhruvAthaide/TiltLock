@@ -9,6 +9,7 @@ import com.google.gson.JsonParseException
 import com.google.gson.reflect.TypeToken
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.FileOutputStream
 import java.io.IOException
 import java.lang.reflect.Type
 
@@ -74,7 +75,11 @@ class MetadataStore(filesDir: File, private val cipher: DataCipher) {
         val kept = File("${file.baseFile.path}.damaged-${System.currentTimeMillis()}")
         val bytes = checkNotNull(readStored()) { "No name list to set aside: ${file.baseFile.path}" }
         if (bytes.firstOrNull() == PLAIN_FIRST_BYTE) {
-            kept.writeBytes(cipher.seal(bytes, NAMES_LABEL))
+            // On disk before the only other copy of it is removed.
+            FileOutputStream(kept).use { stream ->
+                stream.write(cipher.seal(bytes, NAMES_LABEL))
+                stream.fd.sync()
+            }
             file.delete()
         } else if (!file.baseFile.renameTo(kept)) {
             throw IOException("Cannot set aside: ${file.baseFile.path}", damage)
