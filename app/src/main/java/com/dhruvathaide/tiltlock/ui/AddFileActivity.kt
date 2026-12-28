@@ -39,8 +39,10 @@ class AddFileActivity : ComponentActivity() {
         // A recreated activity already has the picker above it.
         if (savedInstanceState != null) return
         UnlockSession.lock()
-        // There is no vault to add to until a gesture has been set.
-        if (!GestureRepository(this).hasGesture()) {
+        // Reopening the app from Recents can lead here, where nobody asked to add a file.
+        val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        // And there is no vault to add to until a gesture has been set.
+        if (fromRecents || !GestureRepository(this).hasGesture()) {
             startActivity(Intent(this, LockActivity::class.java))
             finish()
             return
