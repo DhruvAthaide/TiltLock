@@ -21,6 +21,9 @@
     <color name="text_secondary">#A0A0A0</color>
     <color name="text_tertiary">#8A8A8A</color>
     
+    <!-- Behind the logo, the same as the edge of its artwork -->
+    <color name="icon_background">#08070E</color>
+
     <!-- Window background -->
     <color name="charcoal">#121212</color>
 </resources>
