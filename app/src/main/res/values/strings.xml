@@ -104,6 +104,7 @@
     <!-- Access log -->
     <string name="title_access_log">Access log</string>
     <string name="empty_log">No unlock attempts yet</string>
+    <string name="msg_log_unavailable">The log can\’t be read right now</string>
     <string name="log_granted">Unlocked</string>
     <string name="log_denied">Wrong gesture</string>
     <string name="action_clear_log">Clear log</string>

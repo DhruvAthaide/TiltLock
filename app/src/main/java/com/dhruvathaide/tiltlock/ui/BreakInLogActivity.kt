@@ -2,6 +2,7 @@ package com.dhruvathaide.tiltlock.ui
 
 import android.os.Bundle
 import android.text.format.DateFormat
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -22,12 +23,14 @@ import com.dhruvathaide.tiltlock.data.AccessLogRepository
 import com.dhruvathaide.tiltlock.data.LogRow
 import com.dhruvathaide.tiltlock.data.LogType
 import com.dhruvathaide.tiltlock.data.toLogRows
+import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Date
 
+private const val LOG_TAG: String = "AccessLogScreen"
 private const val VIEW_TYPE_DAY: Int = 0
 private const val VIEW_TYPE_ATTEMPT: Int = 1
 
@@ -57,12 +60,20 @@ class BreakInLogActivity : AppCompatActivity() {
     }
 
     private fun showLogs() {
-        val rows = toLogRows(repository.getLogs(), ZoneId.systemDefault())
+        val emptyState = findViewById<TextView>(R.id.emptyLogState)
+        val rows = try {
+            emptyState.setText(R.string.empty_log)
+            toLogRows(repository.getLogs(), ZoneId.systemDefault())
+        } catch (e: IOException) {
+            Log.e(LOG_TAG, "Cannot read the access log", e)
+            emptyState.setText(R.string.msg_log_unavailable)
+            emptyList()
+        }
         val recyclerView = findViewById<RecyclerView>(R.id.recyclerViewLogs)
         recyclerView.layoutManager = LinearLayoutManager(this)
         recyclerView.adapter = LogAdapter(rows)
         recyclerView.isVisible = rows.isNotEmpty()
-        findViewById<View>(R.id.emptyLogState).isVisible = rows.isEmpty()
+        emptyState.isVisible = rows.isEmpty()
         findViewById<Toolbar>(R.id.toolbar).menu.findItem(R.id.action_clear_log).isVisible =
             rows.isNotEmpty()
     }
