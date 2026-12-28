@@ -1,6 +1,5 @@
 package com.dhruvathaide.tiltlock.ui
 
-import android.graphics.Color
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.view.LayoutInflater
@@ -8,9 +7,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.annotation.ColorRes
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -134,15 +137,27 @@ class BreakInLogActivity : AppCompatActivity() {
             val timeFormat = DateFormat.getTimeFormat(holder.itemView.context)
             holder.tvTimestamp.text = timeFormat.format(Date(row.entry.timestamp))
 
-            if (row.entry.type == LogType.SUCCESS) {
-                holder.tvType.setText(R.string.log_granted)
-                holder.tvType.setTextColor(Color.parseColor("#00FFEA")) // neon_cyan
-                holder.iconType.setColorFilter(Color.parseColor("#00FFEA"))
-            } else {
-                holder.tvType.setText(R.string.log_denied)
-                holder.tvType.setTextColor(Color.parseColor("#FF0033")) // error_red
-                holder.iconType.setColorFilter(Color.parseColor("#FF0033"))
+            when (row.entry.type) {
+                LogType.SUCCESS -> bindOutcome(
+                    holder, R.string.log_granted, R.drawable.ic_lock_open, R.color.success_green
+                )
+                LogType.FAILURE -> bindOutcome(
+                    holder, R.string.log_denied, R.drawable.ic_warning, R.color.error_red
+                )
             }
+        }
+
+        private fun bindOutcome(
+            holder: AttemptViewHolder,
+            @StringRes label: Int,
+            @DrawableRes icon: Int,
+            @ColorRes color: Int
+        ) {
+            val resolved = ContextCompat.getColor(holder.itemView.context, color)
+            holder.tvType.setText(label)
+            holder.tvType.setTextColor(resolved)
+            holder.iconType.setImageResource(icon)
+            holder.iconType.setColorFilter(resolved)
         }
 
         override fun getItemCount(): Int = rows.size

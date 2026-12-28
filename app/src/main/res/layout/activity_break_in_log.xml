@@ -4,19 +4,19 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/background_cyber"
+    android:background="@drawable/bg_gradient_dark"
     tools:context=".ui.BreakInLogActivity">
 
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="#00000000"
+        android:background="@color/surface_dark"
         app:layout_constraintTop_toTopOf="parent"
         app:navigationIcon="@drawable/ic_arrow_back"
         app:title="@string/title_access_log"
-        app:titleTextColor="@color/neon_cyan"
-        app:titleTextAppearance="@style/TextAppearance.AppCompat.Medium"/>
+        app:titleTextColor="@color/text_primary"
+        app:titleTextAppearance="@style/TextAppearance.AppCompat.Title"/>
 
     <View
         android:id="@+id/divider"
@@ -38,8 +38,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/empty_log"
-        android:textColor="#30FFFFFF"
-        android:fontFamily="monospace"
+        android:textColor="@color/text_secondary"
+        android:textSize="16sp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"

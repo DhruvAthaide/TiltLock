@@ -11,8 +11,8 @@
         android:id="@+id/iconType"
         android:layout_width="24dp"
         android:layout_height="24dp"
-        android:src="@drawable/ic_lock_outline"
-        app:tint="@color/neon_cyan"
+        android:importantForAccessibility="no"
+        tools:src="@drawable/ic_lock_open"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"/>
@@ -22,9 +22,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
-        android:text="SUCCESS"
-        android:textColor="#E0E0E0"
-        android:fontFamily="monospace"
+        tools:text="@string/log_granted"
         android:textSize="16sp"
         app:layout_constraintStart_toEndOf="@id/iconType"
         app:layout_constraintTop_toTopOf="parent"/>
@@ -35,9 +33,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:layout_marginStart="16dp"
-        android:text="2023-10-27 10:30:00"
-        android:textColor="#70FFFFFF"
-        android:fontFamily="monospace"
+        tools:text="10:30"
+        android:textColor="@color/text_secondary"
         android:textSize="12sp"
         app:layout_constraintStart_toEndOf="@id/iconType"
         app:layout_constraintTop_toBottomOf="@id/tvType"/>
