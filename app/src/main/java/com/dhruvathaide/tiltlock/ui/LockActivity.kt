@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.text.format.DateUtils
 import android.view.View
+import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.addCallback
@@ -30,7 +31,8 @@ class LockActivity : AppCompatActivity() {
     private lateinit var vaultCard: View
     private lateinit var iris: ImageView
     private lateinit var debugText: TextView
-    
+    private lateinit var btnDeviceUnlock: Button
+
     private lateinit var soundManager: SoundManager
     private lateinit var hapticManager: HapticManager
     private lateinit var settings: SettingsRepository
@@ -47,6 +49,7 @@ class LockActivity : AppCompatActivity() {
         vaultCard = findViewById(R.id.vaultCard)
         iris = findViewById(R.id.iris)
         debugText = findViewById(R.id.debugText)
+        btnDeviceUnlock = findViewById(R.id.btnDeviceUnlock)
 
         // Setup Dependencies
         sensorManager = TiltSensorManager(this)
@@ -67,7 +70,13 @@ class LockActivity : AppCompatActivity() {
             return
         }
 
+        setupDeviceUnlock()
         setupObservers()
+    }
+
+    private fun setupDeviceUnlock() {
+        val prompt = deviceUnlockPrompt { viewModel.onAuthenticated() }
+        btnDeviceUnlock.setOnClickListener { prompt.authenticate(deviceUnlockPromptInfo()) }
     }
 
     // ... (observers and parallax)
@@ -128,7 +137,8 @@ class LockActivity : AppCompatActivity() {
         // Feed detected tilts to the view model. The activity owns the sensor, so a
         // recreated activity must connect its own sensor to the retained view model.
         sensorManager.tiltEvent.observe(this) { direction ->
-            viewModel.onTilt(direction)
+            // Moving the phone to reach the fingerprint prompt must not count as an attempt.
+            if (hasWindowFocus()) viewModel.onTilt(direction)
         }
 
         // Observe Raw Gyro for Parallax
@@ -213,6 +223,7 @@ class LockActivity : AppCompatActivity() {
         sensorManager.start()
         viewModel.reset() // Always relock on resume
         viewModel.reloadGesture()
+        btnDeviceUnlock.visibility = if (canUseDeviceUnlock()) View.VISIBLE else View.GONE
     }
 
     override fun onPause() {

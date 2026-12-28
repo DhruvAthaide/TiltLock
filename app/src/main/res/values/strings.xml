@@ -5,6 +5,8 @@
     <string name="title_secure_vault">Your vault</string>
     <string name="msg_authenticate">Tilt to unlock</string>
     <string name="status_locked">Locked</string>
+    <string name="btn_device_unlock">Use fingerprint or PIN</string>
+    <string name="prompt_unlock_title">Unlock your vault</string>
     <string name="msg_locked_out">Too many wrong attempts. Try again in %1$s</string>
     <string name="label_encrypted">Encrypted</string>
 

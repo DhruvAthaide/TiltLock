@@ -68,7 +68,7 @@ class LockViewModel(
 
         when (matchGesture(input, targetGesture)) {
             MatchResult.INCOMPLETE -> idleTimer = startIdleTimer()
-            MatchResult.MATCH -> onMatch()
+            MatchResult.MATCH -> unlockVault()
             // The view shows the error and then calls reset().
             MatchResult.MISMATCH -> onMismatch()
         }
@@ -76,11 +76,12 @@ class LockViewModel(
 
     // Recording the outcome here, not in the view, means a recreated activity that receives
     // the same state again does not log or unlock a second time.
-    private fun onMatch() {
+    private fun unlockVault() {
         lockouts.clear()
         accessLog.logEvent(LogType.SUCCESS)
         UnlockSession.unlock()
         _lockState.value = LockState.SUCCESS
+        startLockoutCountdown()
     }
 
     private fun onMismatch() {
@@ -90,7 +91,15 @@ class LockViewModel(
         startLockoutCountdown()
     }
 
+    /** The device verified the owner with a fingerprint, face or screen lock. */
+    fun onAuthenticated() {
+        idleTimer?.cancel()
+        unlockVault()
+    }
+
     fun reset() {
+        // A finished unlock stays finished while the lock screen is still animating away.
+        if (_lockState.value == LockState.SUCCESS && UnlockSession.isUnlocked) return
         idleTimer?.cancel()
         _currentInput.value = emptyList()
         _lockState.value = LockState.LOCKED
