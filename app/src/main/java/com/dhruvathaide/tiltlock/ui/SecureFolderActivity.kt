@@ -8,11 +8,11 @@ import android.os.Bundle
 import android.util.Log
 import android.view.MenuItem
 import android.view.View
-import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -37,6 +37,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.io.File
 import java.io.IOException
 import java.security.GeneralSecurityException
@@ -180,7 +181,7 @@ class SecureFolderActivity : AppCompatActivity() {
     // Whoever unlocked may not be who chose the destination, so say what is about to happen.
     // The choice stays pending until it is answered, so a recreated screen asks again.
     private fun confirmExport(source: ExportSource, destination: Uri): AlertDialog =
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.dialog_export_title)
             .setMessage(getString(R.string.dialog_export_message, source.name))
             .setPositiveButton(R.string.action_export) { _, _ ->
@@ -233,7 +234,7 @@ class SecureFolderActivity : AppCompatActivity() {
     }
 
     private fun offerToDeleteOriginal(offer: VaultEvent.OfferDeleteOriginal) {
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.dialog_original_title)
             .setMessage(getString(R.string.dialog_original_message, offer.name))
             .setPositiveButton(R.string.action_delete_original) { _, _ ->
@@ -246,7 +247,7 @@ class SecureFolderActivity : AppCompatActivity() {
     private fun offerListWithoutNames() {
         // Listing is retried on return, which can report this while it is still being asked.
         if (namesDialog?.isShowing == true) return
-        namesDialog = AlertDialog.Builder(this)
+        namesDialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.dialog_names_title)
             .setMessage(R.string.dialog_names_message)
             .setPositiveButton(R.string.action_continue_without_names) { _, _ ->
@@ -314,7 +315,7 @@ class SecureFolderActivity : AppCompatActivity() {
     }
 
     private fun confirmDelete(file: SecureFile) {
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.dialog_delete_title)
             .setMessage(getString(R.string.dialog_delete_message, file.name))
             .setPositiveButton(R.string.action_delete) { _, _ ->

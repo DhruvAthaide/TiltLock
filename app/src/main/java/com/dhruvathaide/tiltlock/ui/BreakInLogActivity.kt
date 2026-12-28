@@ -11,7 +11,6 @@ import android.widget.TextView
 import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
@@ -23,6 +22,7 @@ import com.dhruvathaide.tiltlock.data.AccessLogRepository
 import com.dhruvathaide.tiltlock.data.LogRow
 import com.dhruvathaide.tiltlock.data.LogType
 import com.dhruvathaide.tiltlock.data.toLogRows
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
@@ -79,7 +79,7 @@ class BreakInLogActivity : AppCompatActivity() {
     }
 
     private fun confirmClear() {
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.dialog_clear_log_title)
             .setMessage(R.string.dialog_clear_log_message)
             .setPositiveButton(R.string.action_clear_log) { _, _ ->
