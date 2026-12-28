@@ -36,6 +36,13 @@
     <string name="dialog_delete_message">Delete “%1$s” from the vault? This cannot be undone.</string>
     <string name="action_delete">Delete</string>
     <string name="action_export">Export</string>
+    <string name="dialog_original_title">Delete the original?</string>
+    <string name="dialog_original_message">“%1$s” is now in your vault, but the original is still outside it.</string>
+    <string name="action_delete_original">Delete original</string>
+    <string name="action_keep_original">Keep it</string>
+    <string name="msg_original_deleted">Original deleted</string>
+    <string name="msg_original_delete_failed">Could not delete the original. It is still on your device.</string>
+    <string name="msg_imported_original_kept">Added to your vault. The original is still outside it.</string>
     <string name="desc_file_options">File options</string>
     <string name="msg_exported">File exported</string>
     <string name="msg_export_failed">Could not export this file. If a copy was created, delete it.</string>

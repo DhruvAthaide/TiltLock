@@ -130,7 +130,19 @@ class SecureFolderActivity : AppCompatActivity() {
         when (event) {
             VaultEvent.NamesUnreadable -> offerListWithoutNames()
             is VaultEvent.Message -> Toast.makeText(this, event.textId, Toast.LENGTH_LONG).show()
+            is VaultEvent.OfferDeleteOriginal -> offerToDeleteOriginal(event)
         }
+    }
+
+    private fun offerToDeleteOriginal(offer: VaultEvent.OfferDeleteOriginal) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.dialog_original_title)
+            .setMessage(getString(R.string.dialog_original_message, offer.name))
+            .setPositiveButton(R.string.action_delete_original) { _, _ ->
+                viewModel.deleteOriginal(offer.original)
+            }
+            .setNegativeButton(R.string.action_keep_original, null)
+            .showSecurely()
     }
 
     private fun offerListWithoutNames() {

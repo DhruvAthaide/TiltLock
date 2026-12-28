@@ -7,6 +7,7 @@ import android.provider.OpenableColumns
 import com.dhruvathaide.tiltlock.util.CryptoManager
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 import java.util.UUID
 
 data class SecureFile(
@@ -15,7 +16,23 @@ data class SecureFile(
     val isImage: Boolean
 )
 
+/** [isComplete] is false when the stored size differs from what the source app reported. */
+data class ImportedFile(val name: String, val isComplete: Boolean)
+
 private val VAULT_LOCK: Any = Any()
+
+private class ByteCounter : OutputStream() {
+    var count: Long = 0L
+        private set
+
+    override fun write(byte: Int) {
+        count++
+    }
+
+    override fun write(bytes: ByteArray, offset: Int, length: Int) {
+        count += length
+    }
+}
 
 class SecureFileRepository(private val context: Context) {
 
@@ -47,8 +64,11 @@ class SecureFileRepository(private val context: Context) {
                 )
             }.sortedByDescending { it.file.lastModified() }
 
-    /** Encrypts into a partial file first, so that a failed import never appears in the vault. */
-    fun importFile(uri: Uri) {
+    /**
+     * Encrypts into a partial file first, so that a failed import never appears in the vault.
+     * The copy is decrypted once before it is listed, to prove that it can be read back.
+     */
+    fun importFile(uri: Uri): ImportedFile =
         synchronized(VAULT_LOCK) {
             val originalName = displayName(uri)
             val storageName = UUID.randomUUID().toString()
@@ -59,14 +79,46 @@ class SecureFileRepository(private val context: Context) {
             var completed = false
             try {
                 source.use { input -> partial.outputStream().use { crypto.encrypt(input, it) } }
+                val verifiedBytes = verify(partial)
+                val reportedBytes = reportedSize(uri)
                 metadata.update { it + (storageName to originalName) }
                 if (!partial.renameTo(File(directory, storageName))) {
                     throw IOException("Cannot finish the import: ${partial.path}")
                 }
                 completed = true
+                ImportedFile(originalName, reportedBytes == null || reportedBytes == verifiedBytes)
             } finally {
                 if (!completed) partial.delete()
             }
+        }
+
+    /** Decrypts the whole file, which checks its integrity, and returns the plaintext size. */
+    private fun verify(encrypted: File): Long {
+        val counter = ByteCounter()
+        encrypted.inputStream().use { crypto.decrypt(it, counter) }
+        return counter.count
+    }
+
+    private fun reportedSize(uri: Uri): Long? {
+        val columns = arrayOf(OpenableColumns.SIZE)
+        val cursor = context.contentResolver.query(uri, columns, null, null, null)
+            ?: throw IOException("No file information for: $uri")
+        return cursor.use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null }
+    }
+
+    fun supportsDelete(original: Uri): Boolean {
+        if (!DocumentsContract.isDocumentUri(context, original)) return false
+        val columns = arrayOf(DocumentsContract.Document.COLUMN_FLAGS)
+        val cursor = context.contentResolver.query(original, columns, null, null, null)
+            ?: throw IOException("No file information for: $original")
+        return cursor.use {
+            it.moveToFirst() && it.getInt(0) and DocumentsContract.Document.FLAG_SUPPORTS_DELETE != 0
+        }
+    }
+
+    fun deleteOriginal(original: Uri) {
+        if (!DocumentsContract.deleteDocument(context.contentResolver, original)) {
+            throw IOException("The provider did not delete: $original")
         }
     }
 

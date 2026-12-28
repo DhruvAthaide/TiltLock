@@ -8,6 +8,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dhruvathaide.tiltlock.R
+import com.dhruvathaide.tiltlock.data.ImportedFile
 import com.dhruvathaide.tiltlock.data.SecureFile
 import com.dhruvathaide.tiltlock.data.SecureFileRepository
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +28,7 @@ private const val LOG_TAG: String = "SecureFolder"
 sealed interface VaultEvent {
     data object NamesUnreadable : VaultEvent
     data class Message(@param:StringRes val textId: Int) : VaultEvent
+    data class OfferDeleteOriginal(val original: Uri, val name: String) : VaultEvent
 }
 
 class SecureFolderViewModel(
@@ -73,37 +75,55 @@ class SecureFolderViewModel(
 
     fun importFile(uri: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
-            runFileAction(R.string.msg_import_failed) { repository.importFile(uri) }
+            val imported = runFileAction(R.string.msg_import_failed) { repository.importFile(uri) }
             loadFiles()
+            if (imported != null) offerToDeleteOriginal(uri, imported)
+        }
+    }
+
+    private suspend fun offerToDeleteOriginal(original: Uri, imported: ImportedFile) {
+        val canDelete = runFileAction(R.string.msg_imported_original_kept) {
+            imported.isComplete && repository.supportsDelete(original)
+        } ?: return
+        val event = if (canDelete) {
+            VaultEvent.OfferDeleteOriginal(original, imported.name)
+        } else {
+            VaultEvent.Message(R.string.msg_imported_original_kept)
+        }
+        eventChannel.send(event)
+    }
+
+    fun deleteOriginal(original: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runFileAction(R.string.msg_original_delete_failed) { repository.deleteOriginal(original) }
+                ?: return@launch
+            eventChannel.send(VaultEvent.Message(R.string.msg_original_deleted))
         }
     }
 
     fun deleteFile(file: SecureFile) {
         viewModelScope.launch(Dispatchers.IO) {
-            if (runFileAction(R.string.msg_delete_failed) { repository.deleteFile(file) }) {
-                eventChannel.send(VaultEvent.Message(R.string.msg_file_deleted))
-            }
+            val deleted = runFileAction(R.string.msg_delete_failed) { repository.deleteFile(file) }
+            if (deleted != null) eventChannel.send(VaultEvent.Message(R.string.msg_file_deleted))
             loadFiles()
         }
     }
 
     fun exportFile(encrypted: File, destination: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
-            val exported = runFileAction(R.string.msg_export_failed) {
-                repository.exportFile(encrypted, destination)
-            }
-            if (exported) eventChannel.send(VaultEvent.Message(R.string.msg_exported))
+            runFileAction(R.string.msg_export_failed) { repository.exportFile(encrypted, destination) }
+                ?: return@launch
+            eventChannel.send(VaultEvent.Message(R.string.msg_exported))
         }
     }
 
     /**
-     * Runs an operation that can fail in the storage, the other app or the Keystore, and tells
-     * the user if it did. Returns whether it succeeded.
+     * Runs an operation that can fail in the storage, the other app or the Keystore. Returns its
+     * result, or tells the user and returns null if it failed.
      */
-    private suspend fun runFileAction(@StringRes failureTextId: Int, action: () -> Unit): Boolean {
+    private suspend fun <T : Any> runFileAction(@StringRes failureTextId: Int, action: () -> T): T? {
         val failure: Exception = try {
-            action()
-            return true
+            return action()
         } catch (e: IOException) {
             e
         } catch (e: GeneralSecurityException) {
@@ -112,10 +132,14 @@ class SecureFolderViewModel(
             e
         } catch (e: ProviderException) {
             e
+        } catch (e: IllegalArgumentException) {
+            e
+        } catch (e: UnsupportedOperationException) {
+            e
         }
         Log.e(LOG_TAG, "A vault file operation failed", failure)
         eventChannel.send(VaultEvent.Message(failureTextId))
-        return false
+        return null
     }
 
     suspend fun decryptFile(file: SecureFile): File =
