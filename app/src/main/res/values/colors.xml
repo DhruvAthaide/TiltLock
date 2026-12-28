@@ -22,7 +22,7 @@
     <!-- Text Colors -->
     <color name="text_primary">#FFFFFF</color>
     <color name="text_secondary">#A0A0A0</color>
-    <color name="text_tertiary">#606060</color>
+    <color name="text_tertiary">#8A8A8A</color>
     
     <!-- Legacy -->
     <color name="charcoal">#121212</color>
