@@ -11,7 +11,7 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/surface_dark"
+        android:background="@android:color/transparent"
         app:layout_constraintTop_toTopOf="parent"
         app:title="@string/title_encrypted_storage"
         app:titleTextColor="@color/text_primary"

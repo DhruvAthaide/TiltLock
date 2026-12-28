@@ -5,7 +5,6 @@
     <color name="white">#FFFFFFFF</color>
     
     <!-- Surfaces -->
-    <color name="surface_dark">#1A1A1A</color>
     <color name="surface_elevated">#242424</color>
     <color name="iris_resting">#242438</color>
     
