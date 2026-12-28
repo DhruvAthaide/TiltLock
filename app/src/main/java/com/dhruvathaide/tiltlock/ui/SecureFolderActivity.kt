@@ -217,7 +217,7 @@ class SecureFolderActivity : AppCompatActivity() {
             .setTitle(R.string.dialog_original_title)
             .setMessage(getString(R.string.dialog_original_message, offer.name))
             .setPositiveButton(R.string.action_delete_original) { _, _ ->
-                viewModel.deleteOriginal(offer.original)
+                if (enforceUnlocked()) viewModel.deleteOriginal(offer.original)
             }
             .setNegativeButton(R.string.action_keep_original, null)
             .showSecurely()
@@ -228,7 +228,7 @@ class SecureFolderActivity : AppCompatActivity() {
             .setTitle(R.string.dialog_names_title)
             .setMessage(R.string.dialog_names_message)
             .setPositiveButton(R.string.action_continue_without_names) { _, _ ->
-                viewModel.continueWithoutNames()
+                if (enforceUnlocked()) viewModel.continueWithoutNames()
             }
             .setNegativeButton(R.string.action_cancel, null)
             .showSecurely()
@@ -251,6 +251,7 @@ class SecureFolderActivity : AppCompatActivity() {
         val popup = PopupMenu(this, anchor)
         popup.inflate(R.menu.menu_file_item)
         popup.setOnMenuItemClickListener { item ->
+            if (!enforceUnlocked()) return@setOnMenuItemClickListener true
             when (item.itemId) {
                 R.id.action_export -> {
                     exportTo(file)
@@ -294,7 +295,9 @@ class SecureFolderActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle(R.string.dialog_delete_title)
             .setMessage(getString(R.string.dialog_delete_message, file.name))
-            .setPositiveButton(R.string.action_delete) { _, _ -> viewModel.deleteFile(file) }
+            .setPositiveButton(R.string.action_delete) { _, _ ->
+                if (enforceUnlocked()) viewModel.deleteFile(file)
+            }
             .setNegativeButton(R.string.action_cancel, null)
             .showSecurely()
     }

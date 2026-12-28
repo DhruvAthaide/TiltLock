@@ -72,8 +72,10 @@ class BreakInLogActivity : AppCompatActivity() {
             .setTitle(R.string.dialog_clear_log_title)
             .setMessage(R.string.dialog_clear_log_message)
             .setPositiveButton(R.string.action_clear_log) { _, _ ->
-                repository.clear()
-                showLogs()
+                if (enforceUnlocked()) {
+                    repository.clear()
+                    showLogs()
+                }
             }
             .setNegativeButton(R.string.action_cancel, null)
             .showSecurely()
