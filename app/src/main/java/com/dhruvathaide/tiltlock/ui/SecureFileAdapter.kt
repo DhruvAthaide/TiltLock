@@ -57,7 +57,7 @@ class SecureFileAdapter(
             val iconRes = getIconForFile(file.name)
             ivIcon.setImageResource(iconRes)
             
-            tvMeta.text = "SECURE • " + getExtensionLabel(file.name)
+            tvMeta.text = itemView.context.getString(R.string.file_meta, getExtensionLabel(file.name))
             
             itemView.setOnClickListener {
                 onItemClick(file)
@@ -81,7 +81,11 @@ class SecureFileAdapter(
         }
 
         private fun getExtensionLabel(name: String): String {
-            return if (name.contains(".")) name.substringAfterLast(".").uppercase() else "FILE"
+            return if (name.contains(".")) {
+                name.substringAfterLast(".").uppercase()
+            } else {
+                itemView.context.getString(R.string.file_type_generic)
+            }
         }
     }
 }

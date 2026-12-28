@@ -98,13 +98,13 @@ class SecureFolderActivity : AppCompatActivity() {
     
     private fun confirmDelete(file: SecureFile) {
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Delete File?")
-            .setMessage("Are you sure you want to delete '${file.name}'? This cannot be undone.")
-            .setPositiveButton("Delete") { _, _ ->
+            .setTitle(R.string.dialog_delete_title)
+            .setMessage(getString(R.string.dialog_delete_message, file.name))
+            .setPositiveButton(R.string.action_delete) { _, _ ->
                 viewModel.deleteFile(file)
-                Toast.makeText(this, "File deleted", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, R.string.msg_file_deleted, Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.action_cancel, null)
             .show()
     }
     
@@ -131,10 +131,10 @@ class SecureFolderActivity : AppCompatActivity() {
     private fun updateToggleIcon(item: MenuItem) {
         if (isGridView) {
             item.setIcon(R.drawable.ic_view_list) // Show List icon to switch TO List
-            item.title = "List View"
+            item.title = getString(R.string.menu_list_view)
         } else {
             item.setIcon(R.drawable.ic_view_module) // Show Grid icon to switch TO Grid
-            item.title = "Grid View"
+            item.title = getString(R.string.menu_grid_view)
         }
     }
 
@@ -156,7 +156,7 @@ class SecureFolderActivity : AppCompatActivity() {
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 startActivity(intent)
             } catch (e: Exception) {
-                Toast.makeText(this@SecureFolderActivity, "Error opening file", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@SecureFolderActivity, R.string.msg_open_failed, Toast.LENGTH_SHORT).show()
                 e.printStackTrace()
             }
         }

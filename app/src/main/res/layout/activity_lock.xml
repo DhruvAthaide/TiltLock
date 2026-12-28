@@ -93,7 +93,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
                 android:fontFamily="monospace"
-                android:text="[ ENCRYPTED ]"
+                android:text="@string/label_encrypted"
                 android:textColor="@color/text_tertiary"
                 android:textSize="10sp"
                 app:layout_constraintBottom_toBottomOf="parent"

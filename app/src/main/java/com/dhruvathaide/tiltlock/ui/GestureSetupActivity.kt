@@ -130,7 +130,7 @@ class GestureSetupActivity : AppCompatActivity() {
             tvSequence.text = getString(R.string.msg_waiting)
             tvSequence.alpha = 0.5f
         } else {
-            tvSequence.text = recordedSequence.joinToString(" >> ") { it.name }
+            tvSequence.text = describeMoves(recordedSequence)
             tvSequence.alpha = 1f
         }
     }

@@ -77,14 +77,14 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="0.5x"
+                    android:text="@string/sensitivity_min"
                     android:textColor="@color/text_tertiary"
                     android:textSize="11sp"/>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="2.0x"
+                    android:text="@string/sensitivity_max"
                     android:textColor="@color/text_tertiary"
                     android:textSize="11sp"/>
             </LinearLayout>
@@ -100,7 +100,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
-                android:text="Feedback"
+                android:text="@string/lbl_feedback"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp"
                 android:fontFamily="sans-serif-medium"/>

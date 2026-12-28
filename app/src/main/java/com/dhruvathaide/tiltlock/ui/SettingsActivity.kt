@@ -79,6 +79,6 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun updateSensitivityLabel(view: TextView, value: Float) {
-        view.text = String.format("%.1fx", value)
+        view.text = getString(R.string.sensitivity_value, value)
     }
 }

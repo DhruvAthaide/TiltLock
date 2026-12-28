@@ -66,11 +66,11 @@ class BreakInLogActivity : AppCompatActivity() {
             holder.tvTimestamp.text = dateFormat.format(log.timestamp)
 
             if (log.type == LogType.SUCCESS) {
-                holder.tvType.text = "ACCESS GRANTED"
+                holder.tvType.setText(R.string.log_granted)
                 holder.tvType.setTextColor(Color.parseColor("#00FFEA")) // neon_cyan
                 holder.iconType.setColorFilter(Color.parseColor("#00FFEA"))
             } else {
-                holder.tvType.text = "ACCESS DENIED"
+                holder.tvType.setText(R.string.log_denied)
                 holder.tvType.setTextColor(Color.parseColor("#FF0033")) // error_red
                 holder.iconType.setColorFilter(Color.parseColor("#FF0033"))
             }

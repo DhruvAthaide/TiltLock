@@ -134,7 +134,7 @@ class LockActivity : AppCompatActivity() {
             
             // Pattern Visibility logic
             if (settings.showPattern) {
-               debugText.text = sequence.joinToString(" >> ") { it.name }
+               debugText.text = describeMoves(sequence)
                debugText.alpha = 1.0f
             } else {
                debugText.text = getString(R.string.msg_authenticate)
