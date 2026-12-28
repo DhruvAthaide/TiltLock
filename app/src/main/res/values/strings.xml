@@ -80,7 +80,15 @@
     <!-- Settings -->
     <string name="title_settings">Settings</string>
     <string name="lbl_sensitivity">Tilt sensitivity</string>
+    <string name="lbl_lock_section">Lock</string>
     <string name="lbl_feedback">Feedback</string>
+    <string name="desc_sensitivity">Higher needs a smaller tilt</string>
+    <string name="desc_show_pattern">Lists your tilts on the lock screen as you make them</string>
+    <string name="desc_change_gesture">Record a new series of tilts</string>
+    <string name="desc_access_log">When the vault was unlocked, and failed attempts</string>
+    <string name="desc_sound_enabled">Beep on each move and on the result</string>
+    <string name="desc_haptics_enabled">Buzz on each move and on the result</string>
+    <string name="desc_glitch_enabled">The card shakes and the icon flashes</string>
     <string name="lbl_show_pattern">Show moves while unlocking</string>
     <string name="lbl_sound_enabled">Sounds</string>
     <string name="lbl_haptics_enabled">Vibration</string>
