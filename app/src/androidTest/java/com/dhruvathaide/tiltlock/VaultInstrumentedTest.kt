@@ -149,7 +149,7 @@ class VaultInstrumentedTest {
 
         repository.prepareVault()
         val stored = repository.getFiles().single { it.file.name == storageName }
-        val copy = repository.decryptForViewing(stored)
+        val copy = repository.decryptForViewing(stored) {}
 
         assertEquals("note.txt", stored.name)
         assertEquals(moved, stored.file)

@@ -198,6 +198,12 @@ class SecureFolderActivity : AppCompatActivity() {
         super.onPause()
     }
 
+    override fun onStop() {
+        // Leaving the app locks it, so a copy still being decrypted must not be finished.
+        if (!isChangingConfigurations) openingFile?.cancel()
+        super.onStop()
+    }
+
     private fun showEvent(event: VaultEvent) {
         when (event) {
             VaultEvent.NamesUnreadable -> offerListWithoutNames()

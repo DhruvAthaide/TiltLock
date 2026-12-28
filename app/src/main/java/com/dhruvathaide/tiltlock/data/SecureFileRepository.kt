@@ -47,6 +47,22 @@ private class ByteCounter : OutputStream() {
     }
 }
 
+/** Passes writes on for as long as [check] allows, which is how a long decryption is stopped. */
+private class CheckedOutputStream(
+    private val sink: OutputStream,
+    private val check: () -> Unit
+) : OutputStream() {
+    override fun write(byte: Int) {
+        check()
+        sink.write(byte)
+    }
+
+    override fun write(bytes: ByteArray, offset: Int, length: Int) {
+        check()
+        sink.write(bytes, offset, length)
+    }
+}
+
 class SecureFileRepository(private val context: Context) {
 
     private val crypto = CryptoManager()
@@ -150,8 +166,11 @@ class SecureFileRepository(private val context: Context) {
         }
     }
 
-    /** Writes a plaintext copy for another app to open. [clearViewingCopies] removes it. */
-    fun decryptForViewing(secureFile: SecureFile): File {
+    /**
+     * Writes a plaintext copy for another app to open. [clearViewingCopies] removes it.
+     * [checkStillWanted] runs before each write and throws to abandon the copy.
+     */
+    fun decryptForViewing(secureFile: SecureFile, checkStillWanted: () -> Unit): File {
         // Keep the extension so that viewers can tell what kind of file it is. It comes from
         // the providing app, so only letters and digits are allowed into the path.
         val extension = secureFile.name.substringAfterLast('.', "").filter { it.isLetterOrDigit() }
@@ -160,7 +179,9 @@ class SecureFileRepository(private val context: Context) {
         var completed = false
         try {
             secureFile.file.inputStream().use { input ->
-                target.outputStream().use { crypto.decrypt(input, it) }
+                target.outputStream().use {
+                    crypto.decrypt(input, CheckedOutputStream(it, checkStillWanted))
+                }
             }
             completed = true
             return target

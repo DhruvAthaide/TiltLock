@@ -17,6 +17,7 @@ import com.dhruvathaide.tiltlock.data.SecureFileRepository
 import com.dhruvathaide.tiltlock.data.SizeCheck
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -218,7 +219,9 @@ class SecureFolderViewModel(
         var delivered = false
         try {
             whileBusy {
-                withContext(Dispatchers.IO) { copy = repository.decryptForViewing(file) }
+                withContext(Dispatchers.IO) {
+                    copy = repository.decryptForViewing(file) { ensureActive() }
+                }
             }
             delivered = true
             return checkNotNull(copy) { "No copy was made of ${file.file.path}" }
