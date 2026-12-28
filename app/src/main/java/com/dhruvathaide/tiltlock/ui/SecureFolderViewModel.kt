@@ -138,8 +138,18 @@ class SecureFolderViewModel(
         return null
     }
 
-    suspend fun decryptFile(file: SecureFile): File =
-        withContext(Dispatchers.IO) { repository.decryptForViewing(file) }
+    /** The copy is deleted here if the caller is gone by the time it is ready. */
+    suspend fun decryptFile(file: SecureFile): File {
+        var copy: File? = null
+        var delivered = false
+        try {
+            withContext(Dispatchers.IO) { copy = repository.decryptForViewing(file) }
+            delivered = true
+            return checkNotNull(copy) { "No copy was made of ${file.file.path}" }
+        } finally {
+            if (!delivered) copy?.delete()
+        }
+    }
 
     /** Runs on the calling thread so that it finishes before another file can be opened. */
     fun removeViewingCopies() {

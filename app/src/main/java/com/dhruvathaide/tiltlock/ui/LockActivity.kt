@@ -6,6 +6,7 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.text.format.DateUtils
+import android.util.Log
 import android.view.View
 import android.widget.Button
 import android.widget.ImageView
@@ -23,13 +24,16 @@ import com.dhruvathaide.tiltlock.data.GestureRepository
 import com.dhruvathaide.tiltlock.data.OrientationTiltSource
 import com.dhruvathaide.tiltlock.data.SettingsRepository
 import com.dhruvathaide.tiltlock.data.TiltSource
+import com.dhruvathaide.tiltlock.data.clearDecryptedFiles
 import com.dhruvathaide.tiltlock.data.tiltSourceFor
 import com.dhruvathaide.tiltlock.security.LockoutRepository
 import com.dhruvathaide.tiltlock.security.UnlockSession
 import com.dhruvathaide.tiltlock.utils.HapticManager
 import com.dhruvathaide.tiltlock.utils.Sound
 import com.dhruvathaide.tiltlock.utils.SoundManager
+import java.io.IOException
 
+private const val LOG_TAG: String = "LockActivity"
 private const val PROGRESS_DOT: String = "●"
 private const val STATUS_FILL_ALPHA: Int = 0x26
 
@@ -72,8 +76,14 @@ class LockActivity : AppCompatActivity() {
         hapticManager = HapticManager(this)
         settings = SettingsRepository(this)
 
-        // Back on a gate must not reveal the protected screen underneath.
-        if (isGate) onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
+        if (isGate) {
+            // Back on a gate must not reveal the protected screen underneath.
+            onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
+        } else {
+            // Opened afresh, so no copy from an earlier session is still needed. A gate is
+            // left out because the vault under it may still be writing one.
+            removeViewingCopies()
+        }
 
         if (!repository.hasGesture()) {
             startActivity(Intent(this, GestureSetupActivity::class.java))
@@ -85,6 +95,14 @@ class LockActivity : AppCompatActivity() {
 
         setupDeviceUnlock()
         setupObservers()
+    }
+
+    private fun removeViewingCopies() {
+        try {
+            clearDecryptedFiles(cacheDir)
+        } catch (e: IOException) {
+            Log.e(LOG_TAG, "Cannot remove decrypted copies", e)
+        }
     }
 
     private fun setupDeviceUnlock() {
