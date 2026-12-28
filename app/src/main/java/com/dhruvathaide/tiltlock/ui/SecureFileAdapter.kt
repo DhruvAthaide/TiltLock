@@ -28,15 +28,12 @@ class SecureFileAdapter(
         }
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): FileViewHolder {
-        val layoutId = if (isGridView) {
-            R.layout.item_secure_file_grid
-        } else {
-            R.layout.item_secure_file
-        }
-        val view = LayoutInflater.from(parent.context).inflate(layoutId, parent, false)
-        return FileViewHolder(view)
-    }
+    // Each layout is its own view type, so a holder recycled from the other mode is never reused.
+    override fun getItemViewType(position: Int): Int =
+        if (isGridView) R.layout.item_secure_file_grid else R.layout.item_secure_file
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): FileViewHolder =
+        FileViewHolder(LayoutInflater.from(parent.context).inflate(viewType, parent, false))
 
     override fun onBindViewHolder(holder: FileViewHolder, position: Int) {
         holder.bind(files[position])
