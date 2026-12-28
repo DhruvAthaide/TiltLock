@@ -114,7 +114,7 @@ class SecureFileRepository(private val context: Context) {
         val directory = ensureDirectory(vaultDir(context.filesDir))
         val partial = partialFile(context.filesDir, storageName)
         val source = context.contentResolver.openInputStream(uri)
-            ?: throw IOException("Cannot open the file to import: $uri")
+            ?: throw IOException("Cannot open the file to import: ${uri.authority}")
         var completed = false
         try {
             source.use { input -> partial.outputStream().use { crypto.encrypt(input, it) } }
@@ -148,7 +148,7 @@ class SecureFileRepository(private val context: Context) {
     private fun reportedSize(uri: Uri): Long? {
         val columns = arrayOf(OpenableColumns.SIZE)
         val cursor = context.contentResolver.query(uri, columns, null, null, null)
-            ?: throw IOException("No file information for: $uri")
+            ?: throw IOException("No file information for: ${uri.authority}")
         return cursor.use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null }
     }
 
@@ -156,7 +156,7 @@ class SecureFileRepository(private val context: Context) {
         if (!DocumentsContract.isDocumentUri(context, original)) return false
         val columns = arrayOf(DocumentsContract.Document.COLUMN_FLAGS)
         val cursor = context.contentResolver.query(original, columns, null, null, null)
-            ?: throw IOException("No file information for: $original")
+            ?: throw IOException("No file information for: ${original.authority}")
         return cursor.use {
             it.moveToFirst() && it.getInt(0) and DocumentsContract.Document.FLAG_SUPPORTS_DELETE != 0
         }
@@ -164,7 +164,7 @@ class SecureFileRepository(private val context: Context) {
 
     fun deleteOriginal(original: Uri) {
         if (!DocumentsContract.deleteDocument(context.contentResolver, original)) {
-            throw IOException("The provider did not delete: $original")
+            throw IOException("The provider did not delete: ${original.authority}")
         }
     }
 
@@ -206,7 +206,7 @@ class SecureFileRepository(private val context: Context) {
     fun exportFile(encrypted: File, destination: Uri) {
         try {
             val sink = context.contentResolver.openOutputStream(destination, "wt")
-                ?: throw IOException("Cannot open the export destination: $destination")
+                ?: throw IOException("Cannot open the export destination: ${destination.authority}")
             sink.use { output -> encrypted.inputStream().use { crypto.decrypt(it, output) } }
         } catch (failure: Exception) {
             // Catches everything only to remove the half written document, then rethrows.
@@ -223,7 +223,7 @@ class SecureFileRepository(private val context: Context) {
     fun deleteIfEmpty(document: Uri) {
         if (reportedSize(document) != 0L) return
         if (!DocumentsContract.deleteDocument(context.contentResolver, document)) {
-            throw IOException("The provider did not delete the empty document: $document")
+            throw IOException("The provider did not delete the empty document: ${document.authority}")
         }
     }
 
@@ -234,10 +234,10 @@ class SecureFileRepository(private val context: Context) {
     private fun displayName(uri: Uri): String {
         val columns = arrayOf(OpenableColumns.DISPLAY_NAME)
         val cursor = context.contentResolver.query(uri, columns, null, null, null)
-            ?: throw IOException("No file information for: $uri")
+            ?: throw IOException("No file information for: ${uri.authority}")
         return cursor.use {
-            if (!it.moveToFirst()) throw IOException("Empty file information for: $uri")
-            it.getString(0) ?: throw IOException("The file has no name: $uri")
+            if (!it.moveToFirst()) throw IOException("Empty file information for: ${uri.authority}")
+            it.getString(0) ?: throw IOException("The file has no name: ${uri.authority}")
         }
     }
 
