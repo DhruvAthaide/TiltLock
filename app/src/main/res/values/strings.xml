@@ -1,6 +1,9 @@
 <resources>
     <string name="app_name">TiltLock</string>
 
+    <!-- Home screen widget -->
+    <string name="widget_description">Open your vault, or add a file to it</string>
+
     <!-- Lock screen -->
     <string name="title_secure_vault">Your vault</string>
     <string name="msg_authenticate">Hold still, then tilt</string>

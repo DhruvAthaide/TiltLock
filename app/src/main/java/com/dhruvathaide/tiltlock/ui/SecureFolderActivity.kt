@@ -87,7 +87,8 @@ class SecureFolderActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        savedInstanceState?.let(::restorePickerState)
+        // A recreated screen has already taken the intent's file, and saved it if pending.
+        if (savedInstanceState == null) takeImport(intent) else restorePickerState(savedInstanceState)
         window.blockScreenshots()
         setContentViewEdgeToEdge(R.layout.activity_secure_folder)
 
@@ -118,6 +119,16 @@ class SecureFolderActivity : AppCompatActivity() {
 
         val progress = findViewById<View>(R.id.progress)
         viewModel.isBusy.observe(this) { busy -> progress.isVisible = busy }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takeImport(intent)
+    }
+
+    /** A file picked from the widget, imported like any other once unlocked. */
+    private fun takeImport(intent: Intent) {
+        if (intent.action == ACTION_IMPORT) pickedImport = intent.data
     }
 
     private fun pickFileToImport() {
