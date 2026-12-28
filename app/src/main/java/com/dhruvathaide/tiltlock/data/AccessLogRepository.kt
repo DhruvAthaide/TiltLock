@@ -1,9 +1,19 @@
 package com.dhruvathaide.tiltlock.data
 
 import android.content.Context
+import android.content.SharedPreferences
+import android.util.Log
 import com.google.gson.Gson
+import com.google.gson.JsonParseException
 import com.google.gson.reflect.TypeToken
-import java.util.Date
+import java.lang.reflect.Type
+
+private const val LOG_TAG: String = "AccessLog"
+private const val KEY_LOGS: String = "logs"
+
+/** Where an unreadable log is kept, so that evidence in it is not lost. */
+private const val KEY_DAMAGED_LOGS: String = "damaged_logs"
+private const val MAX_ENTRIES: Int = 50
 
 enum class LogType {
     SUCCESS, FAILURE
@@ -11,37 +21,39 @@ enum class LogType {
 
 data class LogEntry(
     val type: LogType,
-    val timestamp: Long = System.currentTimeMillis()
+    val timestamp: Long
 )
 
 class AccessLogRepository(context: Context) {
-    
-    private val prefs = context.getSharedPreferences("access_logs", Context.MODE_PRIVATE)
-    private val gson = Gson()
-    private val KEY_LOGS = "logs"
-    
+
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences("access_logs", Context.MODE_PRIVATE)
+    private val gson: Gson = Gson()
+    private val entriesType: Type = object : TypeToken<List<LogEntry>>() {}.type
+
     fun logEvent(type: LogType) {
-        val currentLogs = getLogs().toMutableList()
-        currentLogs.add(0, LogEntry(type)) // Add to top
-        // Limit log size to 50
-        if (currentLogs.size > 50) {
-            currentLogs.removeAt(currentLogs.size - 1)
-        }
-        saveLogs(currentLogs)
+        val entry = LogEntry(type, System.currentTimeMillis())
+        saveLogs((listOf(entry) + getLogs()).take(MAX_ENTRIES))
     }
-    
+
+    /**
+     * Newest first. A damaged log is set aside and reported as empty: it is written while
+     * unlocking, which must not fail because of it.
+     */
     fun getLogs(): List<LogEntry> {
         val json = prefs.getString(KEY_LOGS, null) ?: return emptyList()
-        val type = object : TypeToken<List<LogEntry>>() {}.type
-        return try {
-            gson.fromJson(json, type)
-        } catch (e: Exception) {
-            emptyList()
+        val entries: List<LogEntry>? = try {
+            gson.fromJson(json, entriesType)
+        } catch (e: JsonParseException) {
+            Log.e(LOG_TAG, "The access log is damaged", e)
+            null
         }
+        if (entries != null) return entries
+        prefs.edit().putString(KEY_DAMAGED_LOGS, json).remove(KEY_LOGS).apply()
+        return emptyList()
     }
-    
+
     private fun saveLogs(logs: List<LogEntry>) {
-        val json = gson.toJson(logs)
-        prefs.edit().putString(KEY_LOGS, json).apply()
+        prefs.edit().putString(KEY_LOGS, gson.toJson(logs)).apply()
     }
 }
