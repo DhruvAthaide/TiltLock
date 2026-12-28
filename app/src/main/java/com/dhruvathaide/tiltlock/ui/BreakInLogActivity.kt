@@ -54,8 +54,6 @@ class BreakInLogActivity : AppCompatActivity() {
                 else -> false
             }
         }
-
-        showLogs()
     }
 
     private fun showLogs() {
@@ -81,9 +79,10 @@ class BreakInLogActivity : AppCompatActivity() {
             .showSecurely()
     }
 
+    // Read on every visit: attempts may have been made since this screen was created.
     override fun onResume() {
         super.onResume()
-        enforceUnlocked()
+        if (enforceUnlocked()) showLogs()
     }
 
     private class LogAdapter(private val rows: List<LogRow>) :
