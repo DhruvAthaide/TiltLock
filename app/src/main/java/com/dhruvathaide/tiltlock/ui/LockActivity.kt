@@ -195,6 +195,10 @@ class LockActivity : AppCompatActivity() {
                 debugText.text = getString(R.string.msg_gesture_unreadable)
                 debugText.alpha = 1.0f
             }
+            tiltSource?.isAvailable == false -> {
+                debugText.text = getString(R.string.msg_no_sensor)
+                debugText.alpha = 1.0f
+            }
             settings.showPattern && moves.isNotEmpty() -> {
                 debugText.text = describeMoves(moves)
                 debugText.alpha = 1.0f

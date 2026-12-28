@@ -5,6 +5,8 @@
     <string name="title_secure_vault">Your vault</string>
     <string name="msg_authenticate">Tilt to unlock</string>
     <string name="status_locked">Locked</string>
+    <string name="msg_no_sensor">The motion sensor isn’t available. Use fingerprint or PIN.</string>
+    <string name="msg_no_sensor_setup">This device has no motion sensor that can read tilts, so a gesture can’t be recorded.</string>
     <string name="msg_gesture_unreadable">Your saved gesture can’t be read. Use fingerprint or PIN.</string>
     <string name="btn_device_unlock">Use fingerprint or PIN</string>
     <string name="prompt_unlock_title">Unlock your vault</string>

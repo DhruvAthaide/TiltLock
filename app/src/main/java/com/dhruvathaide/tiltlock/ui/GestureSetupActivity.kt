@@ -66,6 +66,14 @@ class GestureSetupActivity : AppCompatActivity() {
     /** The instructions and button for the first recording or for the one that confirms it. */
     private fun showStep() {
         val instructions = findViewById<TextView>(R.id.instructions)
+        if (!tiltSource.isAvailable) {
+            instructions.text = getString(R.string.msg_no_sensor_setup)
+            listOf(btnRecord, btnSave).forEach { button ->
+                button.isEnabled = false
+                button.alpha = 0.4f
+            }
+            return
+        }
         if (firstRecording != null) {
             instructions.text = getString(R.string.msg_repeat_gesture)
             btnSave.text = getString(R.string.btn_save_gesture)
