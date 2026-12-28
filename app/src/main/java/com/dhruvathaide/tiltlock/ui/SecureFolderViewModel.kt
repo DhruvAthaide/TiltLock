@@ -1,7 +1,9 @@
 package com.dhruvathaide.tiltlock.ui
 
+import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
+import android.util.LruCache
 import androidx.annotation.StringRes
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -23,6 +25,10 @@ import java.security.GeneralSecurityException
 import java.security.ProviderException
 
 private const val LOG_TAG: String = "SecureFolder"
+private const val THUMBNAIL_CACHE_BYTES: Int = 8 * 1024 * 1024
+
+/** Each thumbnail being made holds a whole file in memory. */
+private const val THUMBNAILS_AT_ONCE: Int = 2
 
 /** Something the screen has to show once. */
 sealed interface VaultEvent {
@@ -41,6 +47,32 @@ class SecureFolderViewModel(
     // A channel holds events until the screen is unlocked and listening again.
     private val eventChannel = Channel<VaultEvent>(Channel.BUFFERED)
     val events: Flow<VaultEvent> = eventChannel.receiveAsFlow()
+
+    private val thumbnails = object : LruCache<String, Bitmap>(THUMBNAIL_CACHE_BYTES) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+    }
+    private val thumbnailDispatcher = Dispatchers.IO.limitedParallelism(THUMBNAILS_AT_ONCE)
+
+    /** Null when there is no picture to show, and the file type icon should stay. */
+    suspend fun thumbnail(file: SecureFile, targetPx: Int): Bitmap? {
+        thumbnails.get(file.file.path)?.let { return it }
+        val made = withContext(thumbnailDispatcher) { makeThumbnail(file, targetPx) }
+        return made?.also { thumbnails.put(file.file.path, it) }
+    }
+
+    private fun makeThumbnail(file: SecureFile, targetPx: Int): Bitmap? {
+        val failure: Exception = try {
+            return repository.readThumbnail(file, targetPx)
+        } catch (e: IOException) {
+            e
+        } catch (e: GeneralSecurityException) {
+            e
+        } catch (e: ProviderException) {
+            e
+        }
+        Log.e(LOG_TAG, "Cannot make a thumbnail", failure)
+        return null
+    }
 
     fun loadFiles() {
         viewModelScope.launch(Dispatchers.IO) {

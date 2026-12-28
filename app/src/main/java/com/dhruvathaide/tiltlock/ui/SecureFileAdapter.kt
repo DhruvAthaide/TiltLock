@@ -1,14 +1,22 @@
 package com.dhruvathaide.tiltlock.ui
 
+import android.content.res.ColorStateList
+import android.graphics.Bitmap
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.dhruvathaide.tiltlock.R
 import com.dhruvathaide.tiltlock.data.SecureFile
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 class SecureFileAdapter(
+    private val scope: CoroutineScope,
+    private val loadThumbnail: suspend (SecureFile, Int) -> Bitmap?,
     private val onItemClick: (SecureFile) -> Unit,
     private val onMoreClick: (SecureFile, View) -> Unit
 ) : RecyclerView.Adapter<SecureFileAdapter.FileViewHolder>() {
@@ -41,18 +49,30 @@ class SecureFileAdapter(
 
     override fun getItemCount() = files.size
 
+    override fun onViewRecycled(holder: FileViewHolder) {
+        holder.release()
+    }
+
     inner class FileViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val tvName: TextView = itemView.findViewById(R.id.fileName)
-        private val ivIcon: android.widget.ImageView = itemView.findViewById(R.id.ivIcon)
+        private val ivIcon: ImageView = itemView.findViewById(R.id.ivIcon)
         private val tvMeta: TextView = itemView.findViewById(R.id.tvMeta)
-        private val ivMore: android.widget.ImageView = itemView.findViewById(R.id.ivMore)
+        private val ivMore: ImageView = itemView.findViewById(R.id.ivMore)
+        private val iconTint: ColorStateList? = ivIcon.imageTintList
+        private var thumbnailJob: Job? = null
 
         fun bind(file: SecureFile) {
             tvName.text = file.name
             
-            // Set Icon
-            val iconRes = getIconForFile(file.name)
-            ivIcon.setImageResource(iconRes)
+            thumbnailJob?.cancel()
+            showIcon(getIconForFile(file.name))
+            thumbnailJob = if (file.isImage) {
+                scope.launch {
+                    loadThumbnail(file, ivIcon.layoutParams.width)?.let(::showThumbnail)
+                }
+            } else {
+                null
+            }
             
             tvMeta.text = itemView.context.getString(R.string.file_meta, getExtensionLabel(file.name))
             
@@ -65,6 +85,23 @@ class SecureFileAdapter(
             }
         }
         
+        fun release() {
+            thumbnailJob?.cancel()
+            ivIcon.setImageDrawable(null)
+        }
+
+        private fun showIcon(iconRes: Int) {
+            ivIcon.imageTintList = iconTint
+            ivIcon.scaleType = ImageView.ScaleType.FIT_CENTER
+            ivIcon.setImageResource(iconRes)
+        }
+
+        private fun showThumbnail(bitmap: Bitmap) {
+            ivIcon.imageTintList = null
+            ivIcon.scaleType = ImageView.ScaleType.CENTER_CROP
+            ivIcon.setImageBitmap(bitmap)
+        }
+
         private fun getIconForFile(name: String): Int {
             val lower = name.lowercase()
             return when {

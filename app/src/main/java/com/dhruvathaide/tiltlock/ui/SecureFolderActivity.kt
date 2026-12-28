@@ -188,6 +188,8 @@ class SecureFolderActivity : AppCompatActivity() {
     private fun setupRecyclerView() {
         recyclerView = findViewById(R.id.recyclerView)
         adapter = SecureFileAdapter(
+            scope = lifecycleScope,
+            loadThumbnail = { file, targetPx -> viewModel.thumbnail(file, targetPx) },
             onItemClick = { file -> openFile(file) },
             onMoreClick = { file, anchor -> showFileMenu(file, anchor) }
         )

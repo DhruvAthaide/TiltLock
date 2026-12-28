@@ -1,10 +1,12 @@
 package com.dhruvathaide.tiltlock.data
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import com.dhruvathaide.tiltlock.util.CryptoManager
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -21,6 +23,9 @@ data class SecureFile(
 data class ImportedFile(val name: String, val isComplete: Boolean)
 
 private val VAULT_LOCK: Any = Any()
+
+/** A thumbnail needs the whole file in memory, so larger ones keep the icon. */
+private const val MAX_THUMBNAIL_SOURCE_BYTES: Long = 20L * 1024 * 1024
 
 /** Guarded by [VAULT_LOCK]. Partial files made by this process belong to running imports. */
 private var clearedOldPartialImports: Boolean = false
@@ -152,6 +157,14 @@ class SecureFileRepository(private val context: Context) {
             // A failed authentication still leaves unverified plaintext behind.
             if (!completed) target.delete()
         }
+    }
+
+    /** Decrypted in memory only. Null if the file is very large or is not a readable image. */
+    fun readThumbnail(secureFile: SecureFile, targetPx: Int): Bitmap? {
+        if (secureFile.file.length() > MAX_THUMBNAIL_SOURCE_BYTES) return null
+        val plaintext = ByteArrayOutputStream()
+        secureFile.file.inputStream().use { crypto.decrypt(it, plaintext) }
+        return decodeThumbnail(plaintext.toByteArray(), targetPx)
     }
 
     /** Writes the plaintext to a document the user chose. A failed export removes it again. */

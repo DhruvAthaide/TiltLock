@@ -1,15 +1,19 @@
 package com.dhruvathaide.tiltlock
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.media.ExifInterface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.dhruvathaide.tiltlock.data.SecureFileRepository
+import com.dhruvathaide.tiltlock.data.decodeThumbnail
 import com.dhruvathaide.tiltlock.data.vaultDir
 import com.dhruvathaide.tiltlock.util.CryptoManager
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayInputStream
@@ -164,6 +168,25 @@ class VaultInstrumentedTest {
             .single { it.name.startsWith("metadata.json.damaged-") }
         created += kept
         assertEquals("{\"cut off", kept.readText())
+    }
+
+    @Test
+    fun aSidewaysPhotoGetsAnUprightSmallThumbnail() {
+        val photo = scratchFile("sideways.jpg")
+        photo.outputStream().use {
+            Bitmap.createBitmap(1600, 800, Bitmap.Config.ARGB_8888)
+                .compress(Bitmap.CompressFormat.JPEG, 90, it)
+        }
+        ExifInterface(photo.path).apply {
+            setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_ROTATE_90.toString())
+            saveAttributes()
+        }
+
+        val thumbnail = checkNotNull(decodeThumbnail(photo.readBytes(), 100))
+
+        assertEquals(100, thumbnail.width)
+        assertEquals(200, thumbnail.height)
+        assertTrue(decodeThumbnail("not an image".encodeToByteArray(), 100) == null)
     }
 
     /** Writes the layout version 1.0 used: IV length, IV, then ciphertext from the vault key. */
