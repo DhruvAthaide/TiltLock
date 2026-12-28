@@ -5,6 +5,7 @@ import android.net.Uri
 import com.dhruvathaide.tiltlock.util.CryptoManager
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.util.UUID
 
 data class SecureFile(
@@ -16,25 +17,25 @@ data class SecureFile(
 class SecureFileRepository(private val context: Context) {
     
     private val crypto = CryptoManager()
-    private val metadataFile = File(context.filesDir, "metadata.json")
-    private val gson = com.google.gson.Gson() // Assuming Gson is available, or use JSONObject
-    // Fallback if Gson isn't in dependencies: Use simple JSON
-    
-    fun getFiles(): List<SecureFile> {
-        val directory = context.filesDir
-        val metadata = loadMetadata()
-        
-        return directory.listFiles()
-            ?.filter { it.name != "metadata.json" && !it.name.endsWith(".tmp") }
+    private val metadata = MetadataStore(context.filesDir)
+
+    fun getFiles(): List<SecureFile> = listVaultFiles(metadata.read())
+
+    /** For damaged metadata, on the user's request: lists files under their storage names. */
+    fun getFilesWithoutNames(): List<SecureFile> = listVaultFiles(emptyMap())
+
+    private fun listVaultFiles(names: Map<String, String>): List<SecureFile> =
+        context.filesDir.listFiles()
+            // The metadata file has temporary and backup siblings while it is being written.
+            ?.filter { !it.name.startsWith(METADATA_FILE_NAME) && !it.name.endsWith(".tmp") }
             ?.map { file ->
-                val originalName = metadata[file.name] ?: file.name
+                val originalName = names[file.name] ?: file.name
                 SecureFile(
                     name = originalName,
                     file = file,
                     isImage = isImageFile(originalName)
                 )
             }?.sortedByDescending { it.file.lastModified() } ?: emptyList()
-    }
 
     fun importFile(uri: Uri) {
         val returnCursor = context.contentResolver.query(uri, null, null, null, null)
@@ -61,10 +62,8 @@ class SecureFileRepository(private val context: Context) {
             outputStream.close()
             
             // Save metadata
-            val metadata = loadMetadata().toMutableMap()
-            metadata[storageName] = originalName
-            saveMetadata(metadata)
-            
+            metadata.update { it + (storageName to originalName) }
+
         } catch (e: Exception) {
             e.printStackTrace()
             // Cleanup
@@ -72,16 +71,15 @@ class SecureFileRepository(private val context: Context) {
         }
     }
 
-    fun decryptToFile(encryptedFile: File): File {
-        // Recover extension from metadata to create temp file with correct extension
-        val metadata = loadMetadata()
-        val originalName = metadata[encryptedFile.name] ?: encryptedFile.name
+    fun decryptToFile(secureFile: SecureFile): File {
+        // Keep the extension so that viewers can tell what kind of file it is.
+        val originalName = secureFile.name
         val extension = if (originalName.contains(".")) {
              "." + originalName.substringAfterLast(".")
         } else ".tmp"
 
         val tempFile = File.createTempFile("decrypted_", extension, context.cacheDir)
-        val inputStream = encryptedFile.inputStream()
+        val inputStream = secureFile.file.inputStream()
         val outputStream = FileOutputStream(tempFile)
         
         crypto.decrypt(inputStream, outputStream)
@@ -107,50 +105,11 @@ class SecureFileRepository(private val context: Context) {
     }
 
     fun deleteFile(secureFile: SecureFile) {
-        // Delete physical file
-        if (secureFile.file.exists()) {
-            secureFile.file.delete()
+        // Read first: if the names are unreadable the record cannot be removed either.
+        metadata.read()
+        if (secureFile.file.exists() && !secureFile.file.delete()) {
+            throw IOException("Cannot delete vault file: ${secureFile.file.path}")
         }
-        
-        // Remove from metadata
-        val metadata = loadMetadata().toMutableMap()
-        if (metadata.containsKey(secureFile.file.name)) {
-            metadata.remove(secureFile.file.name)
-            saveMetadata(metadata)
-        }
-    }
-
-    private fun loadMetadata(): Map<String, String> {
-        if (!metadataFile.exists()) return emptyMap()
-        return try {
-            val content = metadataFile.readText()
-            val typeToken = object : com.google.gson.reflect.TypeToken<Map<String, String>>() {}.type
-            gson.fromJson(content, typeToken) ?: emptyMap()
-        } catch (e: Exception) {
-            // Fallback to manual JSON parsing if Gson fails or file corrupt
-            try {
-               val json = org.json.JSONObject(metadataFile.readText())
-               val map = mutableMapOf<String, String>()
-               val keys = json.keys()
-               while(keys.hasNext()) {
-                   val key = keys.next()
-                   map[key] = json.getString(key)
-               }
-               map
-            } catch (e2: Exception) {
-                emptyMap()
-            }
-        }
-    }
-
-    private fun saveMetadata(map: Map<String, String>) {
-        try {
-            val json = gson.toJson(map)
-            metadataFile.writeText(json)
-        } catch (e: Exception) {
-             // Fallback
-             val jsonObject = org.json.JSONObject(map as Map<*, *>)
-            metadataFile.writeText(jsonObject.toString())
-        }
+        metadata.update { it - secureFile.file.name }
     }
 }

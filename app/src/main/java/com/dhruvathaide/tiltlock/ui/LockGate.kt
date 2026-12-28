@@ -5,6 +5,7 @@ import android.content.Intent
 import android.view.View
 import android.view.Window
 import android.view.WindowManager
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.dhruvathaide.tiltlock.security.UnlockSession
 
@@ -19,13 +20,24 @@ fun Window.blockScreenshots() {
     addFlags(WindowManager.LayoutParams.FLAG_SECURE)
 }
 
-/** Call from onResume of every protected screen. Hides the content and asks to unlock. */
-fun AppCompatActivity.enforceUnlocked() {
+/** Dialogs have their own window, which does not inherit the flag from the activity. */
+fun AlertDialog.Builder.showSecurely() {
+    val dialog = create()
+    dialog.window?.blockScreenshots()
+    dialog.show()
+}
+
+/**
+ * Call from onResume of every protected screen. Hides the content and asks to unlock.
+ * Returns whether the screen may be used now.
+ */
+fun AppCompatActivity.enforceUnlocked(): Boolean {
     val content = findViewById<View>(android.R.id.content)
     if (UnlockSession.isUnlocked) {
         content.visibility = View.VISIBLE
-        return
+        return true
     }
     content.visibility = View.INVISIBLE
     startActivity(gateIntent(this))
+    return false
 }

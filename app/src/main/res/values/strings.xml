@@ -37,6 +37,10 @@
     <string name="action_delete">Delete</string>
     <string name="action_cancel">Cancel</string>
     <string name="msg_file_deleted">File deleted</string>
+    <string name="msg_delete_failed">Could not delete this file</string>
+    <string name="dialog_names_title">File names can’t be read</string>
+    <string name="dialog_names_message">The list of file names is damaged. Your files are still in the vault and can be shown without their names.</string>
+    <string name="action_show_without_names">Show without names</string>
     <string name="msg_open_failed">Could not open this file</string>
     <string name="menu_list_view">List view</string>
     <string name="menu_grid_view">Grid view</string>

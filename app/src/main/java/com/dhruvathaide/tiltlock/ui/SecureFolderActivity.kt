@@ -9,6 +9,7 @@ import android.view.View
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.FileProvider
@@ -21,6 +22,7 @@ import com.dhruvathaide.tiltlock.data.SecureFile
 import com.dhruvathaide.tiltlock.data.SecureFileRepository
 import com.dhruvathaide.tiltlock.security.UnlockSession
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -32,6 +34,7 @@ class SecureFolderActivity : AppCompatActivity() {
     private lateinit var recyclerView: RecyclerView
     private var isGridView = true // Default to Grid
     private lateinit var prefs: android.content.SharedPreferences
+    private var eventsJob: Job? = null
 
     private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { viewModel.importFile(it) }
@@ -84,7 +87,33 @@ class SecureFolderActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        enforceUnlocked()
+        // Results and errors wait until the screen is unlocked before they are shown.
+        if (enforceUnlocked()) {
+            eventsJob = lifecycleScope.launch { viewModel.events.collect(::showEvent) }
+        }
+    }
+
+    override fun onPause() {
+        eventsJob?.cancel()
+        super.onPause()
+    }
+
+    private fun showEvent(event: VaultEvent) {
+        when (event) {
+            VaultEvent.NamesUnreadable -> offerListWithoutNames()
+            is VaultEvent.Message -> Toast.makeText(this, event.textId, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun offerListWithoutNames() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.dialog_names_title)
+            .setMessage(R.string.dialog_names_message)
+            .setPositiveButton(R.string.action_show_without_names) { _, _ ->
+                viewModel.loadFilesWithoutNames()
+            }
+            .setNegativeButton(R.string.action_cancel, null)
+            .showSecurely()
     }
 
     private fun setupRecyclerView() {
@@ -105,18 +134,12 @@ class SecureFolderActivity : AppCompatActivity() {
     }
     
     private fun confirmDelete(file: SecureFile) {
-        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+        AlertDialog.Builder(this)
             .setTitle(R.string.dialog_delete_title)
             .setMessage(getString(R.string.dialog_delete_message, file.name))
-            .setPositiveButton(R.string.action_delete) { _, _ ->
-                viewModel.deleteFile(file)
-                Toast.makeText(this, R.string.msg_file_deleted, Toast.LENGTH_SHORT).show()
-            }
+            .setPositiveButton(R.string.action_delete) { _, _ -> viewModel.deleteFile(file) }
             .setNegativeButton(R.string.action_cancel, null)
-            .create()
-        // Dialogs have their own window, which does not inherit the flag from the activity.
-        dialog.window?.blockScreenshots()
-        dialog.show()
+            .showSecurely()
     }
     
     private fun updateLayoutManager() {
@@ -153,7 +176,7 @@ class SecureFolderActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 // Decrypt to cache
-                val decryptedFile = viewModel.decryptFile(secureFile.file)
+                val decryptedFile = viewModel.decryptFile(secureFile)
                 
                 // Open with Intent
                 val uri = FileProvider.getUriForFile(
