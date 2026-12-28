@@ -41,6 +41,7 @@
         android:layout_margin="24dp"
         android:backgroundTint="@color/neon_cyan"
         android:src="@drawable/ic_add"
+        android:contentDescription="@string/fab_import"
         app:tint="@color/black"
         app:borderWidth="0dp"
         app:elevation="12dp"

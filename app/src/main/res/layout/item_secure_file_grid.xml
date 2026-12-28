@@ -30,6 +30,7 @@
             
             <ImageView
                 android:id="@+id/ivIcon"
+                android:importantForAccessibility="no"
                 android:layout_width="56dp"
                 android:layout_height="56dp"
                 android:layout_gravity="center"
@@ -66,12 +67,11 @@
         <!-- Export and delete -->
         <ImageView
             android:id="@+id/ivMore"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_marginTop="8dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:contentDescription="@string/desc_file_options"
             android:src="@drawable/ic_more_vert"
-            android:padding="6dp"
+            android:padding="14dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             app:tint="@color/text_tertiary"/>
 
