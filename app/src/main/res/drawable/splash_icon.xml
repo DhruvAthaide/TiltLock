@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A splash screen crops to a circle two thirds as wide, so the artwork is drawn inside it. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@mipmap/tiltlock_logo_foreground"
+    android:inset="18%" />
