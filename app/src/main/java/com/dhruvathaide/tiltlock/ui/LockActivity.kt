@@ -93,7 +93,11 @@ class LockActivity : AppCompatActivity() {
         }
 
         if (!repository.hasGesture()) {
-            startActivity(Intent(this, GestureSetupActivity::class.java))
+            // Returns to a setup screen that is already open instead of covering it.
+            startActivity(
+                Intent(this, GestureSetupActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            )
             finish()
             return
         }
