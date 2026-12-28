@@ -31,7 +31,11 @@ import com.dhruvathaide.tiltlock.security.UnlockSession
 import com.dhruvathaide.tiltlock.utils.addItemAnimations
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.IOException
@@ -57,6 +61,10 @@ class SecureFolderActivity : AppCompatActivity() {
     private lateinit var prefs: android.content.SharedPreferences
     private var eventsJob: Job? = null
     private var openingFile: Job? = null
+
+    /** Thumbnails decrypt files, so their work is cancelled while the screen is away. */
+    private val thumbnailScope: CoroutineScope = MainScope()
+    private var thumbnailsCancelled: Boolean = false
 
     // A picker sits above this screen, so anyone who reopens the app can finish choosing in
     // it. What it returns is only acted on once the vault is unlocked, and it is part of the
@@ -128,7 +136,14 @@ class SecureFolderActivity : AppCompatActivity() {
             eventsJob = lifecycleScope.launch { viewModel.events.collect(::showEvent) }
             handlePickerResults()
             reportFailedAttempts()
+            reloadCancelledThumbnails()
         }
+    }
+
+    private fun reloadCancelledThumbnails() {
+        if (!thumbnailsCancelled) return
+        thumbnailsCancelled = false
+        adapter.reloadThumbnails()
     }
 
     private fun reportFailedAttempts() {
@@ -190,6 +205,7 @@ class SecureFolderActivity : AppCompatActivity() {
     override fun onDestroy() {
         // Dismissing does not count as cancelling, so a pending choice survives recreation.
         exportDialog?.dismiss()
+        thumbnailScope.cancel()
         super.onDestroy()
     }
 
@@ -201,6 +217,8 @@ class SecureFolderActivity : AppCompatActivity() {
     override fun onStop() {
         // Leaving the app locks it, so a copy still being decrypted must not be finished.
         if (!isChangingConfigurations) openingFile?.cancel()
+        thumbnailScope.coroutineContext.cancelChildren()
+        thumbnailsCancelled = true
         super.onStop()
     }
 
@@ -237,7 +255,7 @@ class SecureFolderActivity : AppCompatActivity() {
     private fun setupRecyclerView() {
         recyclerView = findViewById(R.id.recyclerView)
         adapter = SecureFileAdapter(
-            scope = lifecycleScope,
+            scope = thumbnailScope,
             loadThumbnail = { file, targetPx -> viewModel.thumbnail(file, targetPx) },
             onItemClick = { file -> openFile(file) },
             onMoreClick = { file, anchor -> showFileMenu(file, anchor) }

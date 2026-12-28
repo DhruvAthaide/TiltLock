@@ -29,6 +29,11 @@ class SecureFileAdapter(
         notifyDataSetChanged()
     }
 
+    /** Rebinds every row, for when loading was cancelled while the screen was away. */
+    fun reloadThumbnails() {
+        notifyItemRangeChanged(0, files.size, Unit)
+    }
+
     fun setGridView(isGrid: Boolean) {
         if (isGridView != isGrid) {
             isGridView = isGrid
