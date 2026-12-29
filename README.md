@@ -38,8 +38,6 @@ No PIN pad and no pattern to smudge onto the glass. You record your own series o
 
 **[Get the latest APK from Releases](https://github.com/DhruvAthaide/TiltLock/releases/latest)**
 
-> The published APK is version 1.0. This page describes version 1.1, which is not released yet. To use 1.1 today, [build it from source](#build-it-yourself).
-
 You need Android 8.0 or later and a phone with a gyroscope.
 
 Keep your original files if you try 1.0, because it has no way to export them.
